@@ -125,7 +125,8 @@ const IN_BETWEENS = [...FRAMES.filter(index => index % ANCHOR_STEP === 2), ...FR
 let showcaseSequence;
 
 // One decoded sequence per visit, shared by the entry screen and home page.
-export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}={}) {
+// On a slow network the page opens after entryTimeoutMs and the frames keep loading behind it.
+export function prepareShowcaseFrames({entryTimeoutMs=4000,imageTimeoutMs=8000}={}) {
   if (showcaseSequence) return showcaseSequence;
   const listeners = new Set();
   let loadedCount = 0, ready = false, bypassed=false, disposed=false, nextDownload=0, deadline, idleTimer;
