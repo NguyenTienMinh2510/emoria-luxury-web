@@ -1,3 +1,6 @@
+// At ~120 ms per request, 3 at a time delivers 26 frames/s; playback needs 36.
+const CONCURRENCY = 8;
+
 // A small request queue lets the current frame take priority over background preload.
 export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, ImageClass = Image, timeoutMs=8000, maxCached=count }) {
   const images = new Array(count);
@@ -16,7 +19,7 @@ export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, Im
     }
   };
   const pump = () => {
-    while (active && running < 3 && pending.length) {
+    while (active && running < CONCURRENCY && pending.length) {
       const index = pending.shift();
       if (started.has(index)) continue;
       started.add(index);
@@ -122,29 +125,45 @@ let showcaseSequence;
 export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}={}) {
   if (showcaseSequence) return showcaseSequence;
   const listeners = new Set();
-  let loadedCount = 0, bufferedCount = 0, ready = false, bypassed=false, deadline, idleTimer;
+  let loadedCount = 0, bufferedCount = 0, ready = false, bypassed=false, disposed=false, nextDownload=0, downloaded=0, deadline, idleTimer;
   const everLoaded=new Set();
   const startedAt = performance.now();
   let snapshot = { loadedCount: 0, bufferedCount: 0, preloadCount: SHOWCASE_FRAME_COUNT, ready: false, failed: false };
   const publish = () => {
     while (loader.ready[bufferedCount]) bufferedCount++;
-    const preloadCount = Math.min(loader.maxCached,getShowcasePreloadCount(bufferedCount, performance.now() - startedAt));
-    ready ||= bufferedCount >= preloadCount || bypassed;
+    const available = bufferedCount + downloaded;
+    const preloadCount = getShowcasePreloadCount(available, performance.now() - startedAt);
+    ready ||= available >= preloadCount || bypassed;
     if(ready)clearTimeout(deadline);
     snapshot = { loadedCount, bufferedCount, preloadCount, ready,
       bypassed,failed: !ready && loader.settled.slice(0,preloadCount).some((settled,index)=>settled&&!loader.ready[index]) };
     listeners.forEach(listener => listener());
   };
+  // Only a window of frames stays decoded, but every file goes to the HTTP cache so playback never waits for the network.
+  const download = async () => {
+    while (!disposed && nextDownload < SHOWCASE_FRAME_COUNT) {
+      const index = nextDownload++;
+      try { await (await fetch(getPath(index), {priority:'low'})).arrayBuffer(); } catch { /* the loader retries with its fallback */ }
+      if (disposed) return;
+      downloaded++;
+      if (!ready) publish();
+    }
+  };
   const mobile = window.innerWidth < 768;
+  const getPath = index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}${mobile ? '-640' : ''}.webp?v=3`;
   const loader = loadShowcaseFrames({
     count: SHOWCASE_FRAME_COUNT,
     maxCached:mobile?48:60,timeoutMs:imageTimeoutMs,
-    getPath: index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}${mobile ? '-640' : ''}.webp?v=3`,
+    getPath,
     // A second optimized size avoids decoding 1080p originals after delivery failures.
     getFallbackPath: index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}${mobile ? '' : '-640'}.webp?v=3`,
     onLoad: (index, loaded) => {
       if (loaded && !everLoaded.has(index)){everLoaded.add(index);loadedCount++;}
       publish();
+      if (!nextDownload && loadedCount >= loader.maxCached) {
+        nextDownload = loader.maxCached;
+        for (let i = 0; i < CONCURRENCY; i++) download();
+      }
     },
   });
   showcaseSequence = {
@@ -152,7 +171,7 @@ export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}
     getSnapshot: () => snapshot,
     subscribe: listener => {
       clearTimeout(idleTimer);listeners.add(listener);
-      return () => {listeners.delete(listener);if(!listeners.size){idleTimer=setTimeout(()=>{loader.dispose();clearTimeout(deadline);showcaseSequence=undefined;},30000);idleTimer?.unref?.();}};
+      return () => {listeners.delete(listener);if(!listeners.size){idleTimer=setTimeout(()=>{disposed=true;loader.dispose();clearTimeout(deadline);showcaseSequence=undefined;},30000);idleTimer?.unref?.();}};
     },
     bypass() {bypassed=true;publish();},
     retry() {
@@ -160,7 +179,7 @@ export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}
       failed.forEach(index => loader.retry(index));
       publish();
     },
-    dispose(){clearTimeout(deadline);clearTimeout(idleTimer);loader.dispose();listeners.clear();if(showcaseSequence?.loader===loader)showcaseSequence=undefined;},
+    dispose(){disposed=true;clearTimeout(deadline);clearTimeout(idleTimer);loader.dispose();listeners.clear();if(showcaseSequence?.loader===loader)showcaseSequence=undefined;},
   };
   deadline=setTimeout(()=>{bypassed=true;publish();},entryTimeoutMs);deadline?.unref?.();
   loader.preload(0,loader.maxCached);

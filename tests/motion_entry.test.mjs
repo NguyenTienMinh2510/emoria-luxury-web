@@ -26,7 +26,7 @@ class GateImage {
   async finish(){this.naturalWidth=this.width=640;this.height=360;await this.onload();}
   removeAttribute(){this.cancelled=true;}
 }
-const original=Object.fromEntries(['window','Image','performance'].map(key=>[key,globalThis[key]]));
+const original=Object.fromEntries(['window','Image','performance','fetch'].map(key=>[key,globalThis[key]]));
 const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?(node.children||[]).map(text).join(''):typeof node==='boolean'?'':String(node??'');
 let now=0;
 Object.assign(globalThis,{window:{innerWidth:390},Image:GateImage,performance:{now:()=>now}});
@@ -46,7 +46,7 @@ try {
   const waiting=Skeleton({nav:true,home:true});
   assert.equal(waiting.props['aria-busy'],'true');
   assert.equal(text(Gate({children:'WEBSITE'})),'','Home stays a full-page skeleton until its showcase is playable');
-  assert.equal(GateImage.created.length,3,'Preload remains bounded to three simultaneous requests');
+  assert.equal(GateImage.created.length,8,'Preload remains bounded to eight simultaneous requests');
   const sequence=prepareShowcaseFrames();
   let updates=0;
   const unsubscribe=sequence.subscribe(()=>updates++);
@@ -96,7 +96,12 @@ try {
   failedSequence.retry();
   assert.equal(text(failure.Gate({children:'WEBSITE'})),'WEBSITE','Retrying keeps the open page visible');delete globalThis.gateRef;
   assert.equal(GateImage.created.length,61,'Retry keeps decoded frames and reloads the missing first image');
+  const requested=[],responses=[];
+  globalThis.fetch=url=>{requested.push(url);return new Promise(resolve=>responses.push(()=>resolve({arrayBuffer:async()=>{}})));};
   await GateImage.created[60].finish();
+  assert.equal(failedSequence.getSnapshot().ready,false,'On a slow network a full decoded window is not enough to play without stalling');
+  while(responses.length){now+=10;responses.shift()();await new Promise(resolve=>setImmediate(resolve));}
+  assert.equal(new Set(requested).size,90,'Every file outside the decoded window is downloaded ahead of playback');
   assert.equal(failedSequence.getSnapshot().ready,true);
   failedSequence.dispose();
   const main=fs.readFileSync('src/main.jsx','utf8'),app=fs.readFileSync('src/App.jsx','utf8');

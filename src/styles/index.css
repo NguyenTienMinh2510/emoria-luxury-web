@@ -121,6 +121,19 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* The home page sits on flat dark surfaces: blurring them changes nothing visible, but each
+   of its ~75 blur layers costs a separate pass on first scroll. Dialogs keep their blur. */
+.flat-glass :is(.glass-panel, .cta-luxury-secondary, [class*="backdrop-blur"]):not(.fixed, .fixed *) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Soft background light without a blur filter. Set --glow to its color. */
+.soft-glow {
+  background: radial-gradient(closest-side, var(--glow) 40%, transparent);
+  pointer-events: none;
+}
+
 .glass-panel-hover {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
