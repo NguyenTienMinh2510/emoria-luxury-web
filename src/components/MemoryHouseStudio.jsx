@@ -1483,7 +1483,7 @@ export default function MemoryHouseStudio({
                               </div>
                               <button
                                 type="button"
-                                onClick={() => setLightboxPhoto(mem.photo_url)}
+                                onClick={() => handleOpenLightbox(mem, currentRoom.id)}
                                 className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
                                 title="Phóng to ảnh"
                               >
