@@ -17,7 +17,7 @@ function handler(source, name) {
   return match[1];
 }
 async function run(body, scope) {
-  return new Function(...Object.keys(scope), `return (async () => {${body}})();`)(...Object.values(scope));
+  return new Function('tr', ...Object.keys(scope), `return (async () => {${body}})();`)(message => message, ...Object.values(scope));
 }
 
 try {

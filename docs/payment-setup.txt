@@ -5,7 +5,7 @@ Trạng thái: Code có webhook và đối soát, CHƯA thể nhận tiền tự
 1. Đăng ký / đăng nhập SePay và liên kết đúng tài khoản nhận tiền. Làm theo xác minh của ngân hàng trên trang chính thức; không gửi thông tin đăng nhập hoặc OTP trong chat.
 2. Tại Vercel → emoria-luxury-web → Settings → Environment Variables → Production, đặt:
    SEPAY_WEBHOOK_KEY: chuỗi bí mật ngẫu nhiên ít nhất 32 ký tự, dùng chung với cấu hình webhook SePay.
-   SEPAY_ACCOUNT_NUMBER: số tài khoản nhận tiền, giữ cả số 0 đầu nếu có.
+   SEPAY_ACCOUNT_NUMBER: số tài khoản nhận tiền, giữ cả số 0 đầu nếu có. BIDV cá nhân/hộ kinh doanh kết nối API chỉ nhận giao dịch qua tài khoản ảo: điền số VA chính thức lấy trong SePay, ở cả đây lẫn bank_account.
    SEPAY_MODE: live cho giao dịch thật hoặc test cho SePay Test Mode.
    SUPABASE_SERVICE_ROLE_KEY: khóa server hiện có. Tuyệt đối không thêm tiền tố VITE_ cho các biến trên.
 3. Trong admin EMORIA → Cấu hình cửa hàng, điền bank_bin (BIN VietQR), bank_account (đúng SEPAY_ACCOUNT_NUMBER), bank_owner. Bật chuyển khoản. Với Live, tắt sandbox; với Test Mode, giữ sandbox bật. Bản sandbox không hiển thị QR chuyển tiền thật.
