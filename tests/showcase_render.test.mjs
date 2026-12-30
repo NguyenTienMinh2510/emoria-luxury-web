@@ -5,7 +5,8 @@ import { build } from 'esbuild';
 const fixture = { effects: [], writes: [], nextState: 0 };
 globalThis.showcaseFixture = fixture;
 const { outputFiles } = await build({
-  entryPoints: ['src/components/ProductExplodedShowcase.jsx'], bundle: true,
+  stdin: { contents: `export {default} from './src/components/ProductExplodedShowcase.jsx';
+    export {prepareShowcaseFrames} from './src/services/showcaseFrames.js';`, resolveDir: process.cwd() }, bundle: true,
   write: false, platform: 'node', format: 'esm', logLevel: 'silent',
   plugins: [{ name: 'controlled-ui', setup(builder) {
     builder.onResolve({ filter: /^(react|framer-motion|lucide-react|gsap\/gsap-core)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
@@ -47,8 +48,10 @@ class ImageFixture {
   async finish() {this.naturalWidth=this.width=960;this.height=540;await this.onload();}
   removeAttribute() {}
 }
+const responses = [], originalFetch = globalThis.fetch;
 Object.assign(globalThis, {
   Image: ImageFixture,
+  fetch: () => new Promise(resolve => responses.push(() => resolve({ arrayBuffer: async () => {} }))),
   window: { innerWidth: 1280, devicePixelRatio: 2, scrollY: 0, matchMedia: () => ({matches:false}),
     scrollTo() { listeners.get('scroll')?.(); },
     addEventListener: (name,fn,options) => {listeners.set(name,fn);listenerOptions.set(name,options);},
@@ -59,6 +62,7 @@ Object.assign(globalThis, {
   cancelAnimationFrame: id => raf.delete(id),
 });
 const flush = () => {now+=1000/60;const callbacks=[...raf.values()];raf.clear();callbacks.forEach(fn=>fn(now));};
+const respond = async () => {while(responses.length){responses.shift()();await new Promise(resolve=>setImmediate(resolve));}};
 const finishPending = async () => {for(const image of ImageFixture.created)if(image.onload)await image.finish();};
 const runToEnd = async () => {await finishPending();let ticks=0;for(;ticks<650&&raf.size;ticks++){flush();await finishPending();}assert.equal(raf.size,0,'Playback stops at its endpoint');return ticks;};
 const find = (node,predicate) => {
@@ -97,28 +101,24 @@ try {
   assert.equal(draws.length,0,'Undecoded frames are never drawn');
   await ImageFixture.created[0].finish();flush();
   assert.equal(draws.length,1,'The original closed image appears while remaining frames preload');
-  for(let i=1;i<29;i++)await ImageFixture.created[i].finish();
-  assert.ok(!fixture.writes.some(([index,value])=>index===0&&value),'A partial undecoded buffer cannot enable playback');
-  await ImageFixture.created[29].finish();
-  assert.ok(fixture.writes.some(([index,value])=>index===0&&value),'Playback starts from a safe buffer before all images finish');
-  for(let i=0;i<150;i++)flush();
-  const stalledFrame=lastFrame();
-  assert.ok(stalledFrame<=58,'Playback stops at its decoded buffer rather than skipping unloaded images');
-  for(let i=0;i<60;i++)flush();
-  assert.equal(lastFrame(),stalledFrame,'A stalled network holds the visible image');
-  assert.equal(raf.size,0,'A stalled tween pauses instead of burning screen ticks');
-  for(let i=30;i<ImageFixture.created.length;i++)await ImageFixture.created[i].finish();
-  assert.equal(ImageFixture.created.length,60,'Initial desktop prefetch is bounded to its decoded window');
+  for(let i=1;i<38;i++)await ImageFixture.created[i].finish();
+  assert.ok(!fixture.writes.some(([index,value])=>index===0&&value),'An incomplete sparse sequence cannot enable playback');
+  await ImageFixture.created[38].finish();
+  assert.ok(fixture.writes.some(([index,value])=>index===0&&value),'Playback starts from the sparse sequence before the other frames arrive');
   const beforeWrites=fixture.writes.length;
   const openingTicks=await runToEnd();
-  assert.ok(openingTicks<=252,'The remaining sequence retains the original 4.2-second playback rate');
-  assert.ok(draws.at(-1).url.includes('frame-299.webp'));
+  assert.equal(ImageFixture.created.length,39,'The first playback needs no frame that is still downloading');
+  assert.ok(openingTicks<=252,'Playback over the sparse sequence keeps the original 4.2-second rate without stalling');
+  assert.ok(draws.at(-1).url.includes('frame-299.avif'));
   assert.ok(fixture.writes.length-beforeWrites<=6,'Animation updates React only for five layer boundaries and the endpoint');
   assert.ok(fixture.writes.some(([index,value])=>index===3&&value===5),'All five cards appear at the expanded frame');
   assert.equal(layoutReads,1,'Playback never measures layout');
   assert.equal(draws.at(-1).geometry[0],(800-800*1.28)/2,'The original contain scale and center are retained');
+  const sparse=new Set(draws.map(draw=>draw.url));
+  await respond();
   hotspot.onPointerLeave(event());await runToEnd();
-  assert.ok(draws.at(-1).url.includes('frame-000.webp'),'Leaving the image plays back to the closed frame');
+  assert.ok(new Set(draws.map(draw=>draw.url)).size>sparse.size+80,'Later playback draws the in-between frames');
+  assert.ok(draws.at(-1).url.includes('frame-000.avif'),'Leaving the image plays back to the closed frame');
   assert.equal(fixture.writes.filter(([index])=>index===3).at(-1)[1],0,'Closing also hides every layer card');
   hotspot.onPointerEnter(event('touch'));flush();
   assert.equal(raf.size,0,'Touch hover alone does not open the image');
@@ -166,14 +166,9 @@ try {
   hotspot.onPointerMove(event('pen',{clientY:500}));await runToEnd();assert.equal(lastFrame(),0);
   hotspot.onPointerMove(event('pen'));await runToEnd();assert.equal(lastFrame(),299,'Pen movement back into the image still opens');
   hotspot.onPointerUp(event('pen'));await runToEnd();assert.equal(lastFrame(),0,'Pen release still closes');
-  hotspot.onFocus(focusEvent());
-  for(let i=0;i<650;i++){flush();for(const image of ImageFixture.created)if(image.onload&&!image.url.includes('frame-299'))await image.finish();}
-  assert.equal(raf.size,0);assert.ok(lastFrame()<299,'A missing last frame holds the previous image');
-  await finishPending();flush();assert.equal(lastFrame(),299,'The last frame is drawn when it arrives after the tween reached its end');
-  hotspot.onBlur();await runToEnd();
   for(const stop of [()=>listeners.get('scroll')(),()=>listeners.get('blur')(),()=>hotspot.onPointerCancel(event()),()=>hotspot.onBlur(),()=>hotspot.onKeyDown({key:'Escape'})]) {
     hotspot.onFocus(focusEvent());for(let i=0;i<30;i++)flush();stop();await runToEnd();
-    assert.ok(draws.at(-1).url.includes('frame-000.webp'),'Scroll, lost focus, cancellation and Escape collapse');
+    assert.ok(draws.at(-1).url.includes('frame-000.avif'),'Scroll, lost focus, cancellation and Escape collapse');
   }
   for(const stop of [()=>listeners.get('blur')(),()=>{document.hidden=true;documentListeners.get('visibilitychange')();},()=>hotspot.onKeyDown({key:'Escape'})]) {
     hotspot.onTouchStart(touchEvent([primary]));for(let i=0;i<30;i++)flush();stop();await runToEnd();
@@ -182,10 +177,10 @@ try {
     document.hidden=false;
   }
   hotspot.onClick({detail:0});await runToEnd();
-  assert.ok(draws.at(-1).url.includes('frame-299.webp'),'Assistive technology can activate without pointer input');
+  assert.ok(draws.at(-1).url.includes('frame-299.avif'),'Assistive technology can activate without pointer input');
   hotspot.onKeyDown({key:'Escape'});await runToEnd();
   hotspot.onKeyDown({key:'Enter',preventDefault(){}});await runToEnd();
-  assert.ok(draws.at(-1).url.includes('frame-299.webp'),'Enter replays after Escape');
+  assert.ok(draws.at(-1).url.includes('frame-299.avif'),'Enter replays after Escape');
   rect={width:400,height:350};resized();flush();
   assert.equal(canvas.width,750);assert.equal(canvas.height,656,'Canvas resolution is capped at the source frame, below device resolution');
   hotspot.onTouchStart(touchEvent([primary]));flush();cleanups.forEach(fn=>fn());
@@ -194,7 +189,7 @@ try {
   fixture.effects=[];fixture.writes=[];fixture.nextState=0;
   Showcase({});
   const cachedCleanups=fixture.effects.map(effect=>effect()).filter(fn=>typeof fn==='function');flush();
-  await finishPending();flush();assert.ok(ImageFixture.created.length-preparedImages<=60,'Home remount reuses the sequence and reloads only its initial decoded window');
+  await finishPending();flush();assert.equal(ImageFixture.created.length,preparedImages,'Home remount reuses the decoded sparse sequence');
   assert.ok(fixture.writes.some(([index,value])=>index===0&&value),'Cached-ready home initializes readiness immediately');
   cachedCleanups.forEach(fn=>fn());
   fixture.effects=[];fixture.writes=[];fixture.nextState=0;ImageFixture.created=[];
@@ -203,12 +198,27 @@ try {
   const mobileTree=MobileShowcase({});
   const mobileHotspot=find(mobileTree,node=>node.type==='button'&&node.props?.onPointerEnter).props;
   const mobileCleanups=fixture.effects.map(effect=>effect()).filter(fn=>typeof fn==='function');
-  assert.ok(ImageFixture.created.every(image=>image.url.includes('-640.webp')),'Phones prepare the lighter full sequence');
+  assert.ok(ImageFixture.created.every(image=>image.url.includes('-640.avif')),'Phones prepare the lighter full sequence');
   for(let i=0;i<ImageFixture.created.length;i++)await ImageFixture.created[i].finish();flush();
   mobileHotspot.onFocus(focusEvent());await finishPending();flush();
-  assert.ok(draws.at(-1).url.includes('frame-299-640.webp'),'Reduced motion shows the endpoint immediately');
-  mobileHotspot.onBlur();await finishPending();flush();assert.ok(draws.at(-1).url.includes('frame-000-640.webp'));
+  assert.ok(draws.at(-1).url.includes('frame-299-640.avif'),'Reduced motion shows the endpoint immediately');
+  mobileHotspot.onBlur();await finishPending();flush();assert.ok(draws.at(-1).url.includes('frame-000-640.avif'));
   mobileCleanups.forEach(fn=>fn());
+  fixture.effects=[];fixture.writes=[];fixture.nextState=0;ImageFixture.created=[];window.matchMedia=()=>({matches:false});
+  const late=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}#late`);
+  const lateHotspot=find(late.default({}),node=>node.type==='button'&&node.props?.onPointerEnter).props;
+  const lateCleanups=fixture.effects.map(effect=>effect()).filter(fn=>typeof fn==='function');
+  const finishExcept=async names=>{for(const image of ImageFixture.created)if(image.onload&&!names.some(name=>image.url.includes(name)))await image.finish();};
+  const held=[96,149].map(index=>`frame-${String(Math.round(index*299/149)).padStart(3,'0')}`);
+  await finishExcept(held);late.prepareShowcaseFrames().bypass();
+  lateHotspot.onFocus(focusEvent());for(let i=0;i<650;i++)flush();
+  assert.equal(raf.size,0,'After the entry deadline a stalled tween pauses instead of burning screen ticks');
+  const heldFrame=lastFrame();assert.ok(heldFrame>150&&heldFrame<193,'A missing sparse frame holds the previous image');
+  await finishExcept(held.slice(1));for(let i=0;i<650;i++)flush();
+  assert.ok(lastFrame()>heldFrame&&lastFrame()<299,'Playback resumes when the frame arrives and holds before a missing last frame');
+  await finishPending();for(let i=0;i<650;i++)flush();
+  assert.equal(lastFrame(),299,'The last frame is drawn when it arrives after the tween reached its end');
+  lateCleanups.forEach(fn=>fn());window.matchMedia=()=>({matches:true});
   fixture.effects=[];fixture.writes=[];fixture.nextState=0;ImageFixture.created=[];
   const {default:MissingShowcase}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}#missing`);
   const missingTree=MissingShowcase({});
@@ -218,12 +228,13 @@ try {
   const beforeMissing=draws.length;
   for(let i=0;i<ImageFixture.created.length;i++){ImageFixture.created[i].onerror();ImageFixture.created[i].onerror();}
   flush();
-  assert.equal(ImageFixture.created.length,48,'Terminal failures finish only the bounded mobile window');
+  assert.equal(ImageFixture.created.length,39,'Terminal failures finish only the sparse sequence');
   assert.equal(draws.length,beforeMissing);
   assert.ok(!fixture.writes.some(([index,value])=>index===0&&value),'Missing images never enable playback');
   assert.deepEqual(fixture.writes.filter(([index])=>index===4),[[4,true]],'Missing images replace the endless skeleton wait with one retry offer');
   missingCleanups.forEach(fn=>fn());
   console.log('PASS showcase: skeleton failure retry, late last frame, five restored layer cards, 150 samples, buffered playback and stall/resume, original framing, held touch through native scroll, finger isolation, live bounds, keyboard, reduced motion and cleanup.');
 } finally {
+  globalThis.fetch=originalFetch;
   for(const name of ['showcaseFixture','Image','window','document','ResizeObserver','requestAnimationFrame','cancelAnimationFrame']) delete globalThis[name];
 }

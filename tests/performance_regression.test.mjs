@@ -107,6 +107,8 @@ for (let i=0;i<300;i++) {
   assert.ok(fs.existsSync(`public/assets/animation-optimized/frame-${frame}.webp`));
   assert.ok(fs.existsSync(`public/assets/animation-optimized/frame-${frame}-640.webp`));
 }
+for (let i=0;i<150;i++) for (const suffix of ['','-640'])
+  assert.ok(fs.existsSync(`public/assets/animation-optimized/frame-${String(Math.round(i*299/149)).padStart(3,'0')}${suffix}.avif`));
 for (const name of ['echo','faith','halo','horizon','lumen','orbit','pulse','sen']) {
   const props=productImageProps(`/assets/catalog/emoria-${name}.png`);
   assert.ok(props.srcSet.includes('320w') && props.srcSet.includes('960w'));

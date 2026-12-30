@@ -37,3 +37,19 @@ for index in range(300):
     original_bytes += source.stat().st_size
 for width, size in optimized_bytes.items():
     print(f"All 300 animation frames ({width}px): {original_bytes:,} -> {size:,} bytes")
+
+# The home page plays 150 evenly spaced frames (src/services/showcaseFrames.js). AVIF is roughly half the WebP size.
+original_bytes = 0
+optimized_bytes = {960: 0, 640: 0}
+for sample in range(150):
+    index = int(sample * 299 / 149 + 0.5)
+    with Image.open(assets / "animation" / f"ezgif-frame-{index + 1:03}.jpg") as image:
+        for width, height in ((960, 540), (640, 360)):
+            copy = image.copy()
+            copy.thumbnail((width, height), Image.Resampling.LANCZOS)
+            suffix = "" if width == 960 else "-640"
+            target = assets / "animation-optimized" / f"frame-{index:03}{suffix}.avif"
+            copy.save(target, "AVIF", quality=60, speed=4)
+            optimized_bytes[width] += target.stat().st_size
+            original_bytes += (target.with_suffix(".webp")).stat().st_size
+print(f"150 AVIF frames: {original_bytes:,} -> {optimized_bytes}")
