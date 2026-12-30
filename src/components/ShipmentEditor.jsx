@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {callStore} from '../services/catalogService';
+import { tr } from '../i18n/translator.js';
 export default function ShipmentEditor({order,onRefresh}){
  const [form,setForm]=useState({}),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{setForm({carrier:order.shippingCarrier||'',tracking:order.trackingNumber||'',estimate:order.deliveryEstimate||'',note:order.shippingNote||''});},[order]);
@@ -18,7 +19,7 @@ export default function ShipmentEditor({order,onRefresh}){
  <label className="store-label sm:col-span-3">Ghi chú giao hàng (khách xem được)<textarea className="store-input" maxLength={1000} rows={2} value={form.note||''} onChange={e=>setForm({...form,note:e.target.value})}/></label>
  </fieldset><div className="flex flex-wrap gap-3">{editable&&<button className="store-button" disabled={busy}>Lưu vận chuyển</button>}
  {order.status==='crafting_nfc'&&<button type="button" className="store-button" disabled={busy||!form.carrier?.trim()||!form.tracking?.trim()} onClick={()=>save('shipping')}>Bàn giao cho vận chuyển</button>}
- {order.status==='shipping'&&<button type="button" className="store-button" disabled={busy||!form.carrier?.trim()||!form.tracking?.trim()} onClick={()=>{if(window.confirm('Xác nhận khách đã nhận hàng thành công?'))save('completed');}}>Xác nhận đã giao</button>}</div></form>
+ {order.status==='shipping'&&<button type="button" className="store-button" disabled={busy||!form.carrier?.trim()||!form.tracking?.trim()} onClick={()=>{if(window.confirm(tr('Xác nhận khách đã nhận hàng thành công?')))save('completed');}}>Xác nhận đã giao</button>}</div></form>
  {order.shippedAt&&<p className="text-xs">Bàn giao: {new Date(order.shippedAt).toLocaleString('vi-VN')}</p>}{order.deliveredAt&&<p className="text-xs">Đã giao: {new Date(order.deliveredAt).toLocaleString('vi-VN')}</p>}
  {message&&<p role="status" className="text-sm">{message}</p>}</section>;
 }

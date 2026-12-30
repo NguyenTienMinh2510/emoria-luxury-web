@@ -3,6 +3,7 @@ import PaymentStatus from './PaymentStatus';
 import { apiRequest } from '../services/apiClient.js';
 import { trackOrderSecure } from '../services/orderBackendService';
 import { Sparkles, ArrowRight, Package, Clock, Truck, CheckCircle2 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 const statusName = {
   pending_payment: 'Chờ xác nhận chuyển khoản',
@@ -14,6 +15,7 @@ const statusName = {
 };
 
 export default function CustomerOrders({ onNavigateToMemory, onClose }) {
+  const { t, locale } = useLanguage();
   const [orders, setOrders] = useState([]);
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -123,13 +125,13 @@ export default function CustomerOrders({ onNavigateToMemory, onClose }) {
           >
             ← Trang trước
           </button>
-          <span>Trang {page + 1}</span>
+          <span>{t('Trang', 'Page')} {page + 1}</span>
           <button
             disabled={orders.length < 10}
             onClick={() => setPage(p => p + 1)}
             className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
           >
-            Trang sau →
+            {t('Trang sau →', 'Next →')}
           </button>
         </div>
       )}
@@ -166,7 +168,7 @@ export default function CustomerOrders({ onNavigateToMemory, onClose }) {
           <div className="text-xs text-slate-400 space-y-1 pt-2 border-t border-white/10">
             <p>Đơn vị vận chuyển: <span className="text-slate-200">{detail.shippingCarrier || 'Chưa bàn giao'}</span></p>
             {detail.deliveryEstimate && (
-              <p>Dự kiến giao: <span className="text-slate-200">{new Date(detail.deliveryEstimate + 'T00:00:00').toLocaleDateString('vi-VN')}</span></p>
+              <p>Dự kiến giao: <span className="text-slate-200">{new Date(detail.deliveryEstimate + 'T00:00:00').toLocaleDateString(locale)}</span></p>
             )}
             {detail.shippingNote && <p>Ghi chú: <span className="text-slate-200">{detail.shippingNote}</span></p>}
             <p>{detail.trackingNumber ? `Mã vận đơn: ${detail.trackingNumber}` : 'Chưa có mã vận đơn'}</p>
@@ -177,7 +179,7 @@ export default function CustomerOrders({ onNavigateToMemory, onClose }) {
               <p className="text-xs font-semibold text-slate-300">Lịch sử trạng thái:</p>
               {detail.statusTimeline.map((event, i) => (
                 <p key={i} className="text-xs text-slate-400">
-                  {new Date(event.time).toLocaleString('vi-VN')} · {statusName[event.status] || event.status}
+                  {new Date(event.time).toLocaleString(locale)} · {statusName[event.status] || event.status}
                 </p>
               ))}
             </div>

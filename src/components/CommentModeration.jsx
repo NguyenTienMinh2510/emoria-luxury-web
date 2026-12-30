@@ -28,11 +28,11 @@ export default function CommentModeration({comments = [], onModerate = () => {}}
       const blockedParent = comment.parent_id && !safeComments.some(c => c.id === comment.parent_id && c.status === 'approved');
       return <article key={comment.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <p className="text-slate-400"><strong className="text-white">{comment.author_name}</strong> · {new Date(comment.created_at).toLocaleString('vi-VN')}</p>
+          <p className="text-slate-400"><strong className="text-white" translate="no">{comment.author_name}</strong> · {new Date(comment.created_at).toLocaleString('vi-VN')}</p>
           <span className={`px-2 py-1 rounded border ${comment.status === 'approved' ? 'text-emerald-300 border-emerald-500/30' : comment.status === 'pending' ? 'text-amber-300 border-amber-500/30' : 'text-slate-400 border-white/20'}`}>{statuses[comment.status] || comment.status}</span>
         </div>
-        <p className="text-sm text-slate-300 break-words">Bài viết: <strong className="text-white">{comment.article_title}</strong></p>
-        <p className="text-sm text-slate-200 whitespace-pre-wrap break-words">{comment.content}</p>
+        <p className="text-sm text-slate-300 break-words">Bài viết: <strong className="text-white" translate="no">{comment.article_title}</strong></p>
+        <p className="text-sm text-slate-200 whitespace-pre-wrap break-words" translate="no">{comment.content}</p>
         {comment.article_status && comment.article_status !== 'published' && <p className="text-xs text-amber-300">Bài viết chưa được xuất bản nên bình luận chưa hiển thị công khai.</p>}
         {blockedParent && <p className="text-xs text-amber-300">Đây là phản hồi; bình luận gốc cần được duyệt trước khi phản hồi hiển thị.</p>}
         <div className="flex flex-wrap items-center gap-2 text-sm">

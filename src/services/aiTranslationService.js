@@ -1,7 +1,7 @@
 /**
  * EMORIA Luxury AI Translation Service (Tier 2 Engine)
  * 
- * Works synergistically with Google Website Translator (Tier 1 Engine).
+ * Works alongside the built-in dictionary translator in src/i18n (Tier 1 Engine).
  * Provides luxury tone curation and client-side caching to reduce token consumption.
  */
 

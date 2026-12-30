@@ -67,7 +67,7 @@ function RoomScene({room, x=0, y=0, width=340, height=270, active, accent, onSel
           <defs><clipPath id={clip}><rect x="5" y="5" width="42" height="43" rx="1"/></clipPath></defs>
           <rect x="2" y="3" width="52" height="60" rx="3" fill="#755d4a" opacity=".12"/>
           <rect width="52" height="60" rx="2" fill="#fff9ef" stroke="#b59a76" strokeWidth="2"/>
-          {memory.photo_url ? <g pointerEvents="auto" role="button" tabIndex="0" aria-label={memory.caption || 'Mở ảnh kỷ niệm'} onClick={open} onKeyDown={e => activate(e,open)} style={{cursor:'pointer'}}>
+          {memory.photo_url ? <g pointerEvents="auto" role="button" tabIndex="0" aria-label={memory.caption || 'Mở ảnh kỷ niệm'} translate={memory.caption ? 'no' : undefined} onClick={open} onKeyDown={e => activate(e,open)} style={{cursor:'pointer'}}>
             <image href={memory.photo_url} x="5" y="5" width="42" height="43" clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice"/>
             <rect width="52" height="60" fill="transparent"/>
           </g> : <path d="M26 21c-12-13-23 7 0 19 23-12 12-32 0-19" fill={accent} opacity=".5"/>}
@@ -116,7 +116,7 @@ export default function MemoryHouse2D({rooms=[], title, theme, activeRoomId, onS
   const current=rooms.find(r => r.id === activeRoomId) || rooms[0];
   const props={accent,onSelectRoom,onPhoto};
   return <div className="overflow-hidden rounded-2xl bg-[#f7f1e8] p-3 sm:p-5 text-stone-800" data-testid="memory-house-2d">
-    <div className="mb-3 text-center"><p className="text-[9px] uppercase tracking-[.24em] text-stone-500">Một góc bình yên</p><p className="mt-1 font-serif text-lg sm:text-xl">{title || 'Ngôi nhà của đôi mình'}</p></div>
+    <div className="mb-3 text-center"><p className="text-[9px] uppercase tracking-[.24em] text-stone-500">Một góc bình yên</p><p className="mt-1 font-serif text-lg sm:text-xl" translate={title ? 'no' : undefined}>{title || 'Ngôi nhà của đôi mình'}</p></div>
     <svg viewBox="0 0 1160 880" className="hidden w-full md:block" aria-label="Ngôi nhà kỷ niệm 2D, chọn phòng hoặc ảnh để xem">
       <defs><linearGradient id={`${uid}-roof`} x2="0" y2="1"><stop stopColor="#bb8d78"/><stop offset="1" stopColor="#94695a"/></linearGradient></defs>
       <g pointerEvents="none" strokeLinejoin="round">

@@ -31,9 +31,10 @@ import {
   submitGuestbookEntry, 
   getShowcaseMemoriesList 
 } from '../services/memoryService';
+import { tr } from '../i18n/translator.js';
 
 export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigateToHome, onNavigateToShop, currentUser, onOpenAuth, onSelectTag, onOpenPrivacy, onOpenHouseStudio, onOpenMatchStudio }) {
-  const {t, tBilingual, language}=useLanguage();
+  const {t, tBilingual, language, locale}=useLanguage();
   const {settings}=useStore();
   const [editMedia,setEditMedia]=useState([]);
   const [videoConsent,setVideoConsent]=useState(false);
@@ -229,7 +230,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
     try {
       const res = await claimNfcOwnership(currentTag, claimCodeInput);
       if (res.success) {
-        alert(res.message);
+        alert(tr(res.message));
         setIsClaimModalOpen(false);
         setClaimCodeInput('');
         await loadMemory(currentTag);
@@ -312,7 +313,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
       await loadMemory(currentTag);
       setTimeout(() => setGuestSuccess(false), 4000);
     } catch (err) {
-      alert(err.message || t("Lỗi khi gửi lời chúc.","Could not send your message."));
+      alert(tr(err.message) || t("Lỗi khi gửi lời chúc.","Could not send your message."));
     } finally {
       setIsSendingGuest(false);
     }
@@ -337,7 +338,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
       <p className="text-slate-400">{t('Mở kỷ vật được cấp cho tài khoản ngay tại đây, không cần chip NFC. Chủ sở hữu có thể vào Studio; người nhận chỉ xem nội dung.','Open spaces assigned to your account here without an NFC chip. Owners can use Studio; recipients can view the content.')}</p>
       {!currentUser&&<button className="store-button" onClick={onOpenAuth}>{t('Đăng nhập để xem kỷ vật được cấp','Sign in to view your assigned memories')}</button>}
       <div className="grid sm:grid-cols-2 gap-4">
-        {allMemories.map(m=><button key={m.tag_uid} className="text-left p-5 border border-white/15 rounded-2xl hover:bg-white/5" onClick={()=>{setCurrentTag(m.tag_uid);onSelectTag?.(m.tag_uid);}}><span className="font-serif text-xl">{m.title}</span><span className="block text-xs text-slate-400 mt-2">{m.jewelry_name||m.tag_uid}</span><span className="block text-sm mt-2 text-amber-200">{m.role==='owner'?t('Chủ sở hữu · có thể chỉnh sửa','Owner · can edit'):m.role==='recipient'?t('Người nhận · chỉ xem','Recipient · view only'):t('Kỷ vật mẫu','Demo memory')}</span></button>)}
+        {allMemories.map(m=><button key={m.tag_uid} className="text-left p-5 border border-white/15 rounded-2xl hover:bg-white/5" onClick={()=>{setCurrentTag(m.tag_uid);onSelectTag?.(m.tag_uid);}}><span className="font-serif text-xl" translate="no">{m.title}</span><span className="block text-xs text-slate-400 mt-2">{m.jewelry_name||m.tag_uid}</span><span className="block text-sm mt-2 text-amber-200">{m.role==='owner'?t('Chủ sở hữu · có thể chỉnh sửa','Owner · can edit'):m.role==='recipient'?t('Người nhận · chỉ xem','Recipient · view only'):t('Kỷ vật mẫu','Demo memory')}</span></button>)}
       </div>
       {currentUser&&!allMemories.length&&<p>{t('Chưa có kỷ vật được cấp cho tài khoản này.','No memories have been assigned to this account yet.')}</p>}
       <details className="border border-white/15 rounded-xl p-4"><summary className="cursor-pointer">{t('Mở bằng chip NFC (tùy chọn)','Open with NFC chip (optional)')}</summary><NfcTools onRead={tag=>{setCurrentTag(tag);onSelectTag?.(tag);}}/></details>
@@ -469,7 +470,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
             >
               {!allMemories.some(m=>m.tag_uid===currentTag)&&<option value={currentTag}>{t("Kỷ vật đang mở","Current memory")}</option>}
               {allMemories.map((m) => (
-                <option key={m.tag_uid} value={m.tag_uid}>
+                <option key={m.tag_uid} value={m.tag_uid} translate="no">
                   {m.title} ({m.tag_uid})
                 </option>
               ))}
@@ -562,7 +563,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
             </p>
 
             <div className="p-4 rounded-2xl bg-black/60 border border-amber-500/30 text-amber-300 font-mono text-sm sm:text-base font-bold mb-6">
-              ✦ {new Date(memoryData.availability.unlock_date || '2026-10-20').toLocaleString('vi-VN')} ✦
+              ✦ {new Date(memoryData.availability.unlock_date || '2026-10-20').toLocaleString(locale)} ✦
             </div>
 
             <p className="text-xs text-slate-400 italic">
@@ -696,26 +697,26 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
               </span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-metallic tracking-tight uppercase mb-4 leading-tight">
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-metallic tracking-tight uppercase mb-4 leading-tight" translate="no">
               {memoryData.title}
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 font-light mb-6 flex items-center justify-center gap-2">
-              <span>{t("Từ:","From:")} <strong className="text-white font-medium">{memoryData.author || 'Người thương'}</strong></span>
+              <span>{t("Từ:","From:")} <strong className="text-white font-medium" translate={memoryData.author ? 'no' : undefined}>{memoryData.author || 'Người thương'}</strong></span>
               <span>✦</span>
-              <span>{t("Gửi đến:","To:")} <strong className="text-white font-medium">{memoryData.recipient || 'Người thương'}</strong></span>
+              <span>{t("Gửi đến:","To:")} <strong className="text-white font-medium" translate={memoryData.recipient ? 'no' : undefined}>{memoryData.recipient || 'Người thương'}</strong></span>
             </p>
 
             {memoryData.quote && (
               <div className="max-w-2xl mx-auto p-6 rounded-2xl bg-black/40 border border-white/10 italic text-slate-200 text-sm sm:text-base leading-relaxed relative">
                 <span className="text-3xl text-white/30 font-serif absolute -top-3 left-4">“</span>
-                <p className="px-3">{memoryData.quote}</p>
+                <p className="px-3" translate="no">{memoryData.quote}</p>
                 <span className="text-3xl text-white/30 font-serif absolute -bottom-4 right-4">”</span>
               </div>
             )}
           </motion.div>
 
-          {memoryData.audio_url&&<section className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/10 space-y-4"><h3 className="font-serif text-xl">{memoryData.audio_title||tBilingual("Giai điệu dành cho bạn","Music for you")}</h3><p className="text-sm text-slate-400">{t("Bật nhạc khi đọc những lá thư của chúng mình.","Play music while reading our letters.")}</p><audio key={memoryData.audio_url} ref={audioRef} controls preload="metadata" src={memoryData.audio_url} className="w-full" onError={()=>setAudioError(t("Chưa phát được audio. Bạn có thể tải lại kỷ vật rồi thử lại.","Audio could not play. Reload the memory and try again."))} onPlay={()=>setIsPlaying(true)} onPause={()=>setIsPlaying(false)}/>{audioError&&<p role="alert" className="text-amber-200 text-sm">{audioError} <button className="underline" onClick={()=>{setAudioError('');loadMemory(currentTag);}}>{t("Tải lại","Reload")}</button></p>}</section>}
+          {memoryData.audio_url&&<section className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/10 space-y-4"><h3 className="font-serif text-xl" translate={memoryData.audio_title ? 'no' : undefined}>{memoryData.audio_title||tBilingual("Giai điệu dành cho bạn","Music for you")}</h3><p className="text-sm text-slate-400">{t("Bật nhạc khi đọc những lá thư của chúng mình.","Play music while reading our letters.")}</p><audio key={memoryData.audio_url} ref={audioRef} controls preload="metadata" src={memoryData.audio_url} className="w-full" onError={()=>setAudioError(t("Chưa phát được audio. Bạn có thể tải lại kỷ vật rồi thử lại.","Audio could not play. Reload the memory and try again."))} onPlay={()=>setIsPlaying(true)} onPause={()=>setIsPlaying(false)}/>{audioError&&<p role="alert" className="text-amber-200 text-sm">{audioError} <button className="underline" onClick={()=>{setAudioError('');loadMemory(currentTag);}}>{t("Tải lại","Reload")}</button></p>}</section>}
 
           {/* C. Hand-written Secret Letter & Spotlight Video (Chỉ hiển thị khi đã mở khóa PIN thành công) */}
           {(memoryData.letter || memoryData.intro_video_url) && (
@@ -796,7 +797,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
 
                     {/* Dòng Thư Tay */}
                     {memoryData.letter && (
-                      <div className="p-6 sm:p-8 rounded-2xl bg-black/60 border border-white/15 text-slate-200 font-serif text-sm sm:text-base leading-relaxed whitespace-pre-line shadow-inner">
+                      <div className="p-6 sm:p-8 rounded-2xl bg-black/60 border border-white/15 text-slate-200 font-serif text-sm sm:text-base leading-relaxed whitespace-pre-line shadow-inner" translate="no">
                         {memoryData.letter}
                         <div className="mt-8 pt-4 border-t border-white/10 text-right text-xs italic font-sans text-slate-400">
                           — {memoryData.author || t("Người gửi","Sender")}
@@ -823,7 +824,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
           )}
 
           {/* D. Photo Gallery */}
-          {memoryData.letters?.map((letter,index)=><details key={index} className="p-6 sm:p-8 rounded-3xl border border-white/15 bg-white/[0.03]"><summary className="font-serif text-xl cursor-pointer">✉ {letter.title}</summary><p className="font-serif whitespace-pre-wrap leading-loose text-slate-200 mt-6">{letter.body}</p></details>)}
+          {memoryData.letters?.map((letter,index)=><details key={index} className="p-6 sm:p-8 rounded-3xl border border-white/15 bg-white/[0.03]"><summary className="font-serif text-xl cursor-pointer" translate="no">✉ {letter.title}</summary><p className="font-serif whitespace-pre-wrap leading-loose text-slate-200 mt-6" translate="no">{letter.body}</p></details>)}
           {memoryData.media_gallery && memoryData.media_gallery.length > 0 && (
             <div className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/10 backdrop-blur-xl">
               <div className="flex items-center justify-between mb-6">
@@ -862,12 +863,12 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
                     ) : (
                       <img
                         src={media.url}
-                        alt={media.caption}
+                        alt={media.caption} translate="no"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end pointer-events-none">
-                      <p className="text-[11px] text-white line-clamp-2">{media.caption}</p>
+                      <p className="text-[11px] text-white line-clamp-2" translate="no">{media.caption}</p>
                     </div>
                   </div>
                 ))}
@@ -892,7 +893,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
                     </span>
                   )}
                 </div>
-                <h3 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-wide">
+                <h3 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-wide" translate={houseData?.title ? 'no' : undefined}>
                   {houseData?.title || tBilingual("Ngôi Nhà Kỷ Niệm Của Đôi Mình", "Our Memory House")}
                 </h3>
                 <p className="text-xs text-slate-300 font-light max-w-xl">
@@ -971,22 +972,22 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
                 <div key={entry.id} className="p-4 rounded-xl bg-black/40 border border-white/10 text-xs">
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-semibold text-white">
-                      {entry.author} <span className="text-slate-400 font-normal">({entry.relationship})</span>
+                      <span translate="no">{entry.author}</span> <span className="text-slate-400 font-normal">({entry.relationship})</span>
                     </span>
                     <span className="text-[10px] text-slate-500">{entry.created_at}</span>
                   </div>
-                  <p className="text-slate-300 leading-relaxed">{entry.message}</p>
+                  <p className="text-slate-300 leading-relaxed" translate="no">{entry.message}</p>
                   {(memoryData.is_owner || memoryData.is_admin) && (
                     <div className="flex items-center justify-end gap-3 pt-2 mt-2 border-t border-white/10">
                       <button
                         type="button"
                         onClick={async () => {
-                          if (window.confirm(`Xóa lời nhắn của "${entry.author}"?`)) {
+                          if (window.confirm(t('Xóa lời nhắn của "{name}"?', 'Delete the message from "{name}"?', {name:entry.author}))) {
                             try {
                               await callStore('rpc_memory_guestbook', { p_tag: currentTag, p_id: entry.id, p_action: 'delete' });
                               await loadMemory(currentTag);
                             } catch (err) {
-                              alert(err.message || t("Lỗi khi xóa lời nhắn.","Could not delete the message."));
+                              alert(tr(err.message) || t("Lỗi khi xóa lời nhắn.","Could not delete the message."));
                             }
                           }
                         }}
@@ -1648,12 +1649,12 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
                       {guestEntries.map(entry => (
                         <div key={entry.id} className="p-3 rounded-xl bg-black/50 border border-white/10 space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-white">{entry.author_name} ({entry.relationship || t("Khách","Guest")})</span>
+                            <span className="font-semibold text-white"><span translate="no">{entry.author_name}</span> ({entry.relationship || t("Khách","Guest")})</span>
                             <span className={`px-2 py-0.5 rounded text-[10px] ${entry.is_hidden ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
                               {entry.is_hidden ? t("Đang ẩn","Hidden") : t("Đang hiển thị","Visible")}
                             </span>
                           </div>
-                          <p className="whitespace-pre-wrap text-slate-300">{entry.message}</p>
+                          <p className="whitespace-pre-wrap text-slate-300" translate="no">{entry.message}</p>
                           <div className="flex gap-4 text-xs pt-1">
                             <button
                               type="button"
@@ -1674,7 +1675,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
                               type="button"
                               className="text-red-400 hover:underline cursor-pointer"
                               onClick={async () => {
-                                if (window.confirm(`Xóa vĩnh viễn lời nhắn của "${entry.author_name}"?`)) {
+                                if (window.confirm(t('Xóa vĩnh viễn lời nhắn của "{name}"?', 'Permanently delete the message from "{name}"?', {name:entry.author_name}))) {
                                   try {
                                     const res = await callStore('rpc_memory_guestbook', { p_tag: currentTag, p_id: entry.id, p_action: 'delete' });
                                     setGuestEntries(res || []);
@@ -1758,11 +1759,11 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
             ) : (
               <img
                 src={fullScreenImage.url}
-                alt={fullScreenImage.caption}
+                alt={fullScreenImage.caption} translate="no"
                 className="max-h-[80vh] w-auto object-contain rounded-2xl border border-white/20 shadow-2xl"
               />
             )}
-            <p className="text-xs sm:text-sm text-slate-200 mt-4 text-center font-light px-4">
+            <p className="text-xs sm:text-sm text-slate-200 mt-4 text-center font-light px-4" translate="no">
               {fullScreenImage.caption}
             </p>
           </div>

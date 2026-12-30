@@ -20,6 +20,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { getMyProfile, updateMyProfile } from '../services/profileService';
 import ModalFrame from './ModalFrame';
 import CustomerOrders from './CustomerOrders';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 export default function AuthDialog({ 
   isOpen, 
@@ -32,6 +33,7 @@ export default function AuthDialog({
   initialMode = 'login',
   onNavigateToMemory
 }) {
+  const { t } = useLanguage();
   // Auth Modes: 'login' | 'register' | 'forgot' | 'reset'
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -469,7 +471,7 @@ export default function AuthDialog({
                       className="store-input w-full"
                     >
                       <option value="">-- Chọn giới tính --</option>
-                      <option value="Nam">Nam</option>
+                      <option value="Nam">{t('Nam', 'Male')}</option>
                       <option value="Nữ">Nữ</option>
                       <option value="Khác">Khác</option>
                     </select>

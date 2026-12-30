@@ -10,6 +10,7 @@ import {
   adminModerateContent,
   adminGetAnalyticsSummary
 } from '../services/eventService.js';
+import { tr } from '../i18n/translator.js';
 
 export default function EventModerationAdmin() {
   const [subTab, setSubTab] = useState('reports'); // 'reports' | 'analytics'
@@ -63,7 +64,7 @@ export default function EventModerationAdmin() {
   // Handle moderation action
   const handleModerate = async (reportId, action, defaultReason = '') => {
     const reasonPrompt = action === 'hide'
-      ? (window.prompt('Nhập lý do ẩn nội dung vi phạm:', defaultReason || 'Vi phạm tiêu chuẩn cộng đồng') || '').trim()
+      ? (window.prompt(tr('Nhập lý do ẩn nội dung vi phạm:'), defaultReason || 'Vi phạm tiêu chuẩn cộng đồng') || '').trim()
       : null;
     if (action === 'hide' && !reasonPrompt) return;
 
@@ -74,7 +75,7 @@ export default function EventModerationAdmin() {
       setTimeout(() => setActionMessage(''), 3000);
       await fetchReports();
     } catch (err) {
-      alert(err?.message || 'Lỗi khi xử lý kiểm duyệt.');
+      alert(tr(err?.message || 'Lỗi khi xử lý kiểm duyệt.'));
     } finally {
       setModeratingId(null);
     }
@@ -239,7 +240,7 @@ export default function EventModerationAdmin() {
                     {report.details && (
                       <div>
                         <span className="text-slate-500">Nội dung báo cáo chi tiết: </span>
-                        <span className="italic text-slate-200">"{report.details}"</span>
+                        <span className="italic text-slate-200" translate="no">"{report.details}"</span>
                       </div>
                     )}
                   </div>

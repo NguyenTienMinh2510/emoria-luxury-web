@@ -246,13 +246,12 @@ export default function VirtualTryOnModal({ product, settings, onClose, onAddToC
     >
       <section
         inert={showSizeGuide || showPlacementGuide ? true : undefined}
-        translate="no"
         ref={dialog}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tryon-title"
-        className="notranslate w-full max-w-5xl max-h-[96dvh] overflow-y-auto rounded-3xl bg-[#101216] border border-white/15 text-slate-100 shadow-2xl outline-none"
+        className="w-full max-w-5xl max-h-[96dvh] overflow-y-auto rounded-3xl bg-[#101216] border border-white/15 text-slate-100 shadow-2xl outline-none"
       >
         <header className="sticky top-0 z-10 bg-[#101216] px-5 py-3 flex items-center justify-between border-b border-white/10">
           <div>

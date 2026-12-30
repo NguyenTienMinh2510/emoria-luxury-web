@@ -11,6 +11,8 @@ import {
 import { createMusicBoxPlayer, MUSIC_TRACKS } from '../services/musicBoxPlayer.js';
 import MemoryHouse2D from './MemoryHouse2D.jsx';
 import MemoryHouseDecor2D from './MemoryHouseDecor2D.jsx';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
+import { tr } from '../i18n/translator.js';
 
 // Style Packages (Gói phong cách một chạm)
 export const STYLE_PACKAGES = [
@@ -66,6 +68,7 @@ const RECENT_DECOR_KEY = 'emoria-house-recent-decor';
 const validRecentDecor = ids => Array.isArray(ids) ? [...new Set(ids.filter(id => DECORATIONS.some(d => d.id === id)))].slice(0, 12) : [];
 
 export function DecorationLibrary({ disabled, view, placingItem, placedCount, onSelect }) {
+  const { t } = useLanguage();
   const library = useRef(null);
   const [category, setCategory] = useState('featured'), [query, setQuery] = useState(''), [page, setPage] = useState(1);
   const [recent, setRecent] = useState(() => {
@@ -84,7 +87,7 @@ export function DecorationLibrary({ disabled, view, placingItem, placedCount, on
 
   const search = searchableDecorName(query.trim());
   const candidates = category === 'recent' ? recent.map(id => DECORATIONS.find(d => d.id === id)).filter(Boolean) : DECORATIONS;
-  const filtered = candidates.filter(d => (category === 'recent' || category === 'all' || d.category === category || (category === 'featured' && d.featured)) && searchableDecorName(d.name).includes(search));
+  const filtered = candidates.filter(d => (category === 'recent' || category === 'all' || d.category === category || (category === 'featured' && d.featured)) && searchableDecorName(`${d.name} ${tr(d.name)}`).includes(search));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize)), currentPage = Math.min(page, pages);
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const control = 'min-h-11 rounded-xl border border-white/20 bg-stone-900 px-3 text-base sm:text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300';
@@ -141,8 +144,8 @@ export function DecorationLibrary({ disabled, view, placingItem, placedCount, on
         }}>Xóa lịch sử chọn</button>}
         <nav aria-label="Phân trang đồ trang trí" className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-300">
           <button type="button" disabled={currentPage === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className={`${control} disabled:opacity-40`} aria-label="Trang đồ vật trước">Trước</button>
-          <span>Trang {currentPage}/{pages}</span>
-          <button type="button" disabled={currentPage === pages} onClick={() => setPage(p => Math.min(pages, p + 1))} className={`${control} disabled:opacity-40`} aria-label="Trang đồ vật tiếp theo">Sau</button>
+          <span>{t('Trang', 'Page')} {currentPage}/{pages}</span>
+          <button type="button" disabled={currentPage === pages} onClick={() => setPage(p => Math.min(pages, p + 1))} className={`${control} disabled:opacity-40`} aria-label="Trang đồ vật tiếp theo">{t('Sau', 'Next')}</button>
         </nav>
       </div>
     </details>
@@ -163,6 +166,7 @@ export default function MemoryHouse3D({
   onRegisterCapture,
   onRegisterLayoutPlanner
 }) {
+  const { t } = useLanguage();
   const host = useRef(null), engine = useRef(null), latest = useRef({});
   const fileInput = useRef(null), uploadTarget = useRef(null), tourTimer = useRef(null);
   const musicBox = useRef(null), contentEditor = useRef(null);
@@ -686,7 +690,7 @@ export default function MemoryHouse3D({
           <div className="flex items-center gap-2">
             <p className="text-[11px] uppercase tracking-wider text-amber-200/90 font-bold">Ngôi nhà của bạn</p>
           </div>
-          <h2 className="font-serif text-lg text-white font-bold">{title || 'Ngôi nhà kỷ niệm'}</h2>
+          <h2 className="font-serif text-lg text-white font-bold" translate={title ? 'no' : undefined}>{title || 'Ngôi nhà kỷ niệm'}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -729,7 +733,7 @@ export default function MemoryHouse3D({
           </button>
 
           <div className="flex rounded-xl bg-black/30 p-1 border border-white/10" role="group" aria-label="Chế độ hiển thị">
-            <button type="button" className={`${button} ${view === '3d' ? 'bg-white/20 font-bold' : ''}`} onClick={() => setView('3d')}>Khung 3D</button>
+            <button type="button" className={`${button} ${view === '3d' ? 'bg-white/20 font-bold' : ''}`} onClick={() => setView('3d')}>{t('Khung 3D', '3D view')}</button>
             <button type="button" className={`${button} ${view === '2d' ? 'bg-white/20 font-bold' : ''}`} onClick={() => { cancelPlacement(); setView('2d'); }}>Ngôi nhà 2D</button>
           </div>
         </div>
@@ -899,7 +903,7 @@ export default function MemoryHouse3D({
                     className={button}
                     title="Xoay đồ vật 45 độ"
                   >
-                    Xoay 45°
+                    {t('Xoay 45°', 'Rotate 45°')}
                   </button>
 
                   {/* Quick Scale Toggle (0.8x -> 1.0x -> 1.3x) */}
@@ -1026,7 +1030,7 @@ export default function MemoryHouse3D({
                   {inspectingDecor.id === 'calendar' && (
                     <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200 space-y-1">
                       <p className="font-bold">📅 Ngày kỷ niệm của đôi mình</p>
-                      <p className="italic text-stone-200 leading-relaxed">
+                      <p className="italic text-stone-200 leading-relaxed" translate={inspectingDecor.text ? 'no' : undefined}>
                         {inspectingDecor.text || '28.09.2026 — Ngày chúng mình có nhau'}
                       </p>
                     </div>
@@ -1216,7 +1220,7 @@ export default function MemoryHouse3D({
                         >
                           <option value="">Chưa chọn ảnh</option>
                           {(room.memories || []).map((m, i) => (
-                            <option key={m.id} value={m.id}>
+                            <option key={m.id} value={m.id} translate={m.caption ? 'no' : undefined}>
                               {m.caption || `Kỷ niệm ${i + 1}`}
                             </option>
                           ))}
@@ -1238,7 +1242,7 @@ export default function MemoryHouse3D({
                 })}
               </div>
             )}
-      {room?.note && <p className="px-5 pb-4 text-sm italic text-amber-100/80">“{room.note}”</p>}
+      {room?.note && <p className="px-5 pb-4 text-sm italic text-amber-100/80" translate="no">“{room.note}”</p>}
 
       {!readOnly && room && (
         <div className="border-t border-white/10 p-4 sm:p-5 space-y-6">

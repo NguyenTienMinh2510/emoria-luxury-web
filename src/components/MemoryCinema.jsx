@@ -77,13 +77,13 @@ export default function MemoryCinema({url,title,recipient,onComplete,onRefresh})
           <span className="hidden sm:inline">{t("Khoảnh khắc mở quà đặc biệt","Special unboxing cinema")}</span>
           {recipient && (
             <span className="text-white/80 font-normal">
-              <span className="hidden sm:inline">· </span>{t("Dành riêng cho","For")} <strong className="text-amber-200">{recipient}</strong>
+              <span className="hidden sm:inline">· </span>{t("Dành riêng cho","For")} <strong className="text-amber-200" translate="no">{recipient}</strong>
             </span>
           )}
         </div>
 
         {title && (
-          <h1 className="font-serif text-xl sm:text-3xl text-metallic font-normal tracking-tight line-clamp-1">
+          <h1 className="font-serif text-xl sm:text-3xl text-metallic font-normal tracking-tight line-clamp-1" translate="no">
             {title}
           </h1>
         )}

@@ -30,6 +30,7 @@ import {
   updateSystemAvailability,
   signOutUser
 } from './services/authRoleService';
+import { tr } from './i18n/translator.js';
 
 const NfcLanding = lazy(() => import('./components/NfcLanding'));
 const ShopView = lazy(() => import('./views/ShopView'));
@@ -131,7 +132,7 @@ export default function App() {
   const sessionSequence = useRef(0);
 
   const navigateTo = (view) => {
-    if (!canNavigateView(currentViewRef.current, view, navigationDirtyRef.current?.current, message => window.confirm(message))) return false;
+    if (!canNavigateView(currentViewRef.current, view, navigationDirtyRef.current?.current, message => window.confirm(tr(message)))) return false;
     if (view !== currentViewRef.current) {
       setActiveMatchId(null);
       setMatchInviteToken(null);
@@ -140,7 +141,7 @@ export default function App() {
     setCurrentView(view);
     return true;
   };
-  const confirmSignOut = () => canNavigateView(currentViewRef.current, 'signed-out', navigationDirtyRef.current?.current, message => window.confirm(message));
+  const confirmSignOut = () => canNavigateView(currentViewRef.current, 'signed-out', navigationDirtyRef.current?.current, message => window.confirm(tr(message)));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -266,7 +267,7 @@ export default function App() {
       const studioRoute=readStudioRoute(q);
       const targetView=readEntryView(q);
       const sameContext=JSON.stringify(readStudioRoute(new URL(currentRouteRef.current).search))===JSON.stringify(studioRoute);
-      if (!canNavigateView(currentViewRef.current, targetView, navigationDirtyRef.current?.current, message => window.confirm(message), sameContext)) {
+      if (!canNavigateView(currentViewRef.current, targetView, navigationDirtyRef.current?.current, message => window.confirm(tr(message)), sameContext)) {
         window.history.pushState({}, '', currentRouteRef.current);
         return;
       }

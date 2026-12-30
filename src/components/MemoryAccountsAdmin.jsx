@@ -37,7 +37,7 @@ export default function MemoryAccountsAdmin(){
     {loading&&<p role="status">{t('Đang tải…','Loading…')}</p>}
     {!loading&&!rows.length&&<p>{t('Chưa có kỷ vật phù hợp.','No matching memories.')}</p>}
     {rows.map(row=><article key={row.tag_uid} className="border border-white/15 rounded-xl p-4 space-y-3 break-words">
-      <h3 className="font-serif text-xl">{row.title}</h3><code className="text-xs break-all">{row.tag_uid}</code>
+      <h3 className="font-serif text-xl" translate="no">{row.title}</h3><code className="text-xs break-all">{row.tag_uid}</code>
       <p>{t('Chủ sở hữu: ','Owner: ')}{row.owner_name||t('Chưa cấp','Unassigned')}</p><p className="text-xs text-slate-400 break-all">{row.owner_id}</p>
       <p className="text-sm">{t('Chip đã gán: ','Linked chips: ')}{row.chip_count} · {row.admin_suspended?t('Đang tạm khóa','Suspended'):t('Đang hoạt động','Active')}</p>
       <a href={nfcMemoryUrl(row.tag_uid)} target="_blank" rel="noreferrer" className="underline text-sm">{t('Mở link kỷ vật','Open memory link')}</a>

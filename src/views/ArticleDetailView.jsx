@@ -12,6 +12,7 @@ import MarkdownContent from '../components/MarkdownContent';
 import { useLanguage, BilingualText } from '../i18n/LanguageProvider';
 import { getLuxuryArticleTranslation } from '../services/aiTranslationService';
 import { createShareUrl } from '../services/shareLinks.js';
+import { tr } from '../i18n/translator.js';
 
 export default function ArticleDetailView({ 
   slug, 
@@ -96,11 +97,11 @@ export default function ArticleDetailView({
     catch(error){if(error.name!=='AbortError')showToast('Không thể chia sẻ. Hãy sao chép đường dẫn trên thanh địa chỉ.');}
   };
   const editComment=async(comment,remove=false)=>{
-    const content=remove?'':window.prompt('Sửa bình luận (sẽ chờ duyệt lại)',comment.content);if(content===null)return;
-    if(remove&&!window.confirm('Xóa bình luận này?'))return;
+    const content=remove?'':window.prompt(tr('Sửa bình luận (sẽ chờ duyệt lại)'),comment.content);if(content===null)return;
+    if(remove&&!window.confirm(tr('Xóa bình luận này?')))return;
     const res=await editArticleComment(comment.id,content,remove);if(res.success){await refreshComments();showToast(remove?'Đã xóa.':'Đã lưu và chuyển về chờ duyệt.');}else showToast(res.message);
   };
-  const report=async id=>{if(!currentUser){onOpenAuth?.();return;}const reason=window.prompt('Lý do báo cáo');if(!reason)return;const res=await reportArticleComment(id,reason);showToast(res.success?'Đã gửi báo cáo đến quản trị.':res.message);};
+  const report=async id=>{if(!currentUser){onOpenAuth?.();return;}const reason=window.prompt(tr('Lý do báo cáo'));if(!reason)return;const res=await reportArticleComment(id,reason);showToast(res.success?'Đã gửi báo cáo đến quản trị.':res.message);};
 
   // Gửi bình luận gốc
   const handleSubmitComment = async (e) => {
@@ -281,7 +282,7 @@ export default function ArticleDetailView({
                   )}
                 </div>
 
-                <h1 className={`font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-wide text-white leading-tight mb-6 ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                <h1 className={`font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-wide text-white leading-tight mb-6`} translate="no">
                   {displayTitle}
                 </h1>
 
@@ -320,7 +321,7 @@ export default function ArticleDetailView({
                 <div className="relative aspect-[16/9] rounded-2xl overflow-hidden mb-12 border border-white/15 shadow-2xl">
                   <img
                     src={article.cover_image}
-                    alt={displayTitle}
+                    alt={displayTitle} translate="no"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-dark-950/40 via-transparent to-transparent" />
@@ -329,13 +330,13 @@ export default function ArticleDetailView({
 
               {/* Excerpt Lead */}
               {displayExcerpt && (
-                <div className={`p-6 rounded-2xl bg-white/[0.03] border-l-2 border-white/40 border-y border-r border-white/10 mb-10 text-base sm:text-lg text-slate-200 font-light italic leading-relaxed backdrop-blur-md ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                <div className={`p-6 rounded-2xl bg-white/[0.03] border-l-2 border-white/40 border-y border-r border-white/10 mb-10 text-base sm:text-lg text-slate-200 font-light italic leading-relaxed backdrop-blur-md`} translate="no">
                   "{displayExcerpt}"
                 </div>
               )}
 
               {/* Main Content Body */}
-              <div className={`prose prose-invert max-w-none mb-16 space-y-6 text-sm sm:text-base text-slate-300 font-light leading-relaxed ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+              <div className={`prose prose-invert max-w-none mb-16 space-y-6 text-sm sm:text-base text-slate-300 font-light leading-relaxed`} translate="no">
                 <MarkdownContent content={displayContent}/>
               </div>
             </>
@@ -472,7 +473,7 @@ export default function ArticleDetailView({
                           {comm.author_name?.charAt(0) || 'K'}
                         </div>
                         <div>
-                          <span className="font-semibold text-xs text-slate-200 mr-2">{comm.author_name}</span>
+                          <span className="font-semibold text-xs text-slate-200 mr-2" translate="no">{comm.author_name}</span>
                           <span className="text-[10px] text-slate-400">{comm.created_at}</span>
                         </div>
                       </div>
@@ -490,7 +491,7 @@ export default function ArticleDetailView({
                     </div>
 
                     {/* Content */}
-                    <p className="text-xs sm:text-sm text-slate-300 pl-11 font-light leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-300 pl-11 font-light leading-relaxed" translate="no">
                       {comm.content}
                     </p>
 
@@ -501,7 +502,7 @@ export default function ArticleDetailView({
                           <div key={rep.id} className="p-3 rounded-xl bg-white/5 border border-white/5">
                             <div className="flex gap-3 text-xs text-slate-400 mb-2">{rep.status==='pending'&&<span className="text-amber-200">Chờ duyệt</span>}{rep.is_mine?<><button onClick={()=>editComment(rep)}>Sửa</button><button onClick={()=>editComment(rep,true)}>Xóa</button></>:<button onClick={()=>report(rep.id)}>Báo cáo</button>}</div>
                             <div className="flex items-center gap-2 mb-1.5">
-                              <span className="font-semibold text-xs text-slate-200">{rep.author_name}</span>
+                              <span className="font-semibold text-xs text-slate-200" translate="no">{rep.author_name}</span>
                               {rep.author_name?.includes('Atelier') && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] bg-white/10 text-slate-200 border border-white/20">
                                   Atelier
@@ -509,7 +510,7 @@ export default function ArticleDetailView({
                               )}
                               <span className="text-[10px] text-slate-400">• {rep.created_at}</span>
                             </div>
-                            <p className="text-xs text-slate-300 font-light leading-relaxed">
+                            <p className="text-xs text-slate-300 font-light leading-relaxed" translate="no">
                               {rep.content}
                             </p>
                           </div>
@@ -524,7 +525,7 @@ export default function ArticleDetailView({
                           <textarea
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
-                            placeholder={`Trả lời @${comm.author_name}...`}
+                            placeholder={t('Trả lời @{name}...', 'Reply to @{name}...', { name: comm.author_name })}
                             rows={2}
                             maxLength={1000}
                             className="w-full p-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-white/30 resize-none"

@@ -33,6 +33,8 @@ import {
 } from '../services/matchQuestionBank.js';
 import {createDraftQueue} from '../services/draftQueue.js';
 import {watchMatch} from '../services/matchStream.js';
+import { tr } from '../i18n/translator.js';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 export default function MemoryMatchStudio({
   tagUid,
@@ -48,6 +50,7 @@ export default function MemoryMatchStudio({
   navigationDirtyRef,
   currentUser
 }) {
+  const { t } = useLanguage();
   const [matchId, setMatchId] = useState(initialMatchId || null);
   const [accessInviteToken, setAccessInviteToken] = useState(initialInviteToken || '');
   const [shareInviteToken, setShareInviteToken] = useState('');
@@ -610,7 +613,12 @@ export default function MemoryMatchStudio({
     if (navigator.share) {
       navigator.share({
         title: viewData?.title || 'Mismatch - Emoria',
-        text: `${viewData?.status === 'completed' ? 'Xem lại lượt chơi' : `Mời ${viewData?.partner_name || partnerName || 'bạn'} tham gia`} “${viewData?.title || draftTitle}”${viewData?.owner_name || ownerName ? ` cùng ${viewData?.owner_name || ownerName}` : ''}: ${viewData?.total_questions || viewData?.questions?.length || questions.length} câu hỏi để hiểu nhau hơn.`,
+        text: t('{invite} “{title}”{owner}: {count} câu hỏi để hiểu nhau hơn.', '{invite} “{title}”{owner}: {count} questions to know each other better.', {
+          invite: viewData?.status === 'completed' ? t('Xem lại lượt chơi', 'Review the round') : t('Mời {name} tham gia', 'Invite {name} to join', { name: viewData?.partner_name || partnerName || t('bạn', 'you') }),
+          title: tr(viewData?.title || draftTitle),
+          owner: viewData?.owner_name || ownerName ? t(' cùng {name}', ' with {name}', { name: viewData?.owner_name || ownerName }) : '',
+          count: viewData?.total_questions || viewData?.questions?.length || questions.length
+        }),
         url: inviteLink
       }).catch(() => {});
     } else {
@@ -691,7 +699,7 @@ export default function MemoryMatchStudio({
   const progressPercent = totalQuestions > 0 ? ((currentQuestionIndex + 1) / totalQuestions) * 100 : 0;
 
   const handleGoHome = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onNavigateHome) {
       onNavigateHome();
     } else if (typeof window !== 'undefined') {
@@ -700,7 +708,7 @@ export default function MemoryMatchStudio({
   };
 
   const handleBackToMemory = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onNavigateMemory) {
       onNavigateMemory(tagUid);
     } else if (onBack) {
@@ -713,7 +721,7 @@ export default function MemoryMatchStudio({
   };
 
   const handleSwitchToHouse = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onSwitchStudio) {
       onSwitchStudio('house');
     } else if (typeof window !== 'undefined') {
@@ -749,7 +757,7 @@ export default function MemoryMatchStudio({
 
           {onNavigateShop && (
             <button
-              onClick={() => {if(navigationDirtyRef||!isDirty.current||window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))onNavigateShop();}}
+              onClick={() => {if(navigationDirtyRef||!isDirty.current||window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))onNavigateShop();}}
               type="button"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-white/[0.04] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
               title="Xem Cửa Hàng & Bộ Sưu Tập"
@@ -864,7 +872,7 @@ export default function MemoryMatchStudio({
 
       <p className="mb-5 text-sm text-slate-300 rounded-xl bg-white/5 p-4">
         {viewData?.role && <span className="block mb-1 text-rose-200">Bạn đang chơi ở vai trò {viewData.role === 'owner' ? 'người tạo' : 'người được mời'}.</span>}
-        Người tạo: <strong>{(studioMode === 'editor' ? ownerName : viewData?.owner_name) || 'Người tạo lượt chơi'}</strong> · Người được mời: <strong>{(studioMode === 'editor' ? partnerName : viewData?.partner_name) || 'Người được mời'}</strong>.
+        Người tạo: <strong translate={(studioMode === 'editor' ? ownerName : viewData?.owner_name) ? 'no' : undefined}>{(studioMode === 'editor' ? ownerName : viewData?.owner_name) || 'Người tạo lượt chơi'}</strong> · Người được mời: <strong translate={(studioMode === 'editor' ? partnerName : viewData?.partner_name) ? 'no' : undefined}>{(studioMode === 'editor' ? partnerName : viewData?.partner_name) || 'Người được mời'}</strong>.
         {' '}Cả hai trả lời về đúng người được nhắc trong câu hỏi, kể cả khi câu hỏi nói về chính mình.
       </p>
       {studioMode === 'player' && viewData?.status === 'active' && (
@@ -1495,7 +1503,7 @@ export default function MemoryMatchStudio({
                       await submitContentReport('match', matchId, reportReason, reportDetails, initialInviteToken);
                       setReportSuccess(true);
                     } catch (err) {
-                      alert(err?.message || 'Lỗi khi gửi báo cáo.');
+                      alert(tr(err?.message || 'Lỗi khi gửi báo cáo.'));
                     } finally {
                       setIsReporting(false);
                     }
