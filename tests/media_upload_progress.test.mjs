@@ -52,7 +52,7 @@ const compile=async(file,name,plugins=[])=>{
 let transfers=0,requests=[];
 globalThis.__mediaTest={
   storage:{storage:{from:()=>({upload:async()=>{transfers++;return {};}})}},
-  request:async(_url,{body})=>{requests.push({path:body.path,at:Date.now()});return {approved:!body.path.includes('reject'),labels:[]};}
+  request:async(url,{body})=>{if(!url.endsWith('/analyze'))return {};requests.push({path:body.path,at:Date.now()});return {approved:!body.path.includes('reject'),labels:[]};}
 };
 const stubs={name:'media-fixtures',setup(b){
   b.onLoad({filter:/[\\/]supabaseClient\.js$/},()=>({contents:'export const supabase=globalThis.__mediaTest.storage;',loader:'js'}));
@@ -80,7 +80,7 @@ try{
   const recovery=moderateUploadedMedia('tag','tag/next.jpg',true);
   assert.equal((await recovery).approved,true,'A rejected file cannot block later uploads');
   const request=globalThis.__mediaTest.request;
-  globalThis.__mediaTest.request=async()=>{throw new Error('AI temporarily unavailable');};
+  globalThis.__mediaTest.request=async url=>{if(!url.endsWith('/analyze'))return {};throw new Error('AI temporarily unavailable');};
   let failedPath;
   await assert.rejects(uploadModeratedMedia('tag',video,true,'intro'),error=>{
     failedPath=error.uploadedPath;return failedPath.startsWith('tag/intro-');
