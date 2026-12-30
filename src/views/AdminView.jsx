@@ -137,6 +137,31 @@ export default function AdminView({
     }
   }, [isAdmin, orderPage, orderSearch, orderStatus]);
 
+  // Bank payments arrive in the background, so keep the visible order list current.
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'orders' || isLoadingOrders || updatingOrderId) return;
+    let active = true, pending = false;
+    const refresh = async () => {
+      if (pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      try {
+        const latest = await listOrdersForAdmin(orderPage, orderSearch, orderStatus);
+        if (active) setOrders(latest || []);
+      } catch (e) {
+        console.warn('Could not refresh orders:', e);
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = setInterval(refresh, 10000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [isAdmin, activeTab, isLoadingOrders, updatingOrderId, orderPage, orderSearch, orderStatus]);
+
   // Handle Order Status Update
   const handleStatusChange = async (orderId, newStatus) => {
     if (newStatus === 'shipping') {

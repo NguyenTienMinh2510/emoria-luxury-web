@@ -3,7 +3,7 @@ import {callStore} from '../services/catalogService';
 import { tr } from '../i18n/translator.js';
 export default function ShipmentEditor({order,onRefresh}){
  const [form,setForm]=useState({}),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{setForm({carrier:order.shippingCarrier||'',tracking:order.trackingNumber||'',estimate:order.deliveryEstimate||'',note:order.shippingNote||''});},[order]);
+ useEffect(()=>{setForm({carrier:order.shippingCarrier||'',tracking:order.trackingNumber||'',estimate:order.deliveryEstimate||'',note:order.shippingNote||''});},[order.shippingCarrier,order.trackingNumber,order.deliveryEstimate,order.shippingNote]);
  const editable=['confirmed','crafting_nfc','shipping'].includes(order.status);
  const save=async status=>{
   if(busy)return;setBusy(true);setMessage('');
