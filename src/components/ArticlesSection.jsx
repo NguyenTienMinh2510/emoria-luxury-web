@@ -73,7 +73,7 @@ export default function ArticlesSection({ onSelectArticle, onNavigateToArticles,
                   {/* Image Cover */}
                   <div className="relative aspect-[16/10] overflow-hidden">
                     <img
-                      src={article.cover_image}
+                      src={article.cover_image} loading="lazy" decoding="async"
                       alt={displayTitle} translate="no"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />

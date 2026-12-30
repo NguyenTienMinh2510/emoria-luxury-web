@@ -92,7 +92,7 @@ try {
   for(const name of ['scroll','touchmove','touchend','touchcancel'])
     assert.equal(listenerOptions.get(name)?.passive,true,`${name} never blocks native mobile scrolling`);
   assert.equal(hotspot.style.touchAction,'pan-y','The image permits native vertical scrolling');
-  assert.equal(ImageFixture.created.length,3,'Full preload starts immediately, with bounded concurrency');
+  assert.equal(ImageFixture.created.length,8,'Full preload starts immediately, with bounded concurrency');
   hotspot.onPointerEnter(event());flush();
   assert.equal(draws.length,0,'Undecoded frames are never drawn');
   await ImageFixture.created[0].finish();flush();

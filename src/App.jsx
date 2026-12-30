@@ -527,7 +527,7 @@ export default function App() {
         {/* VIEW 1: TRANG CHỦ & CÂU CHUYỆN THƯƠNG HIỆU (MẶC ĐỊNH) */}
         {currentView === 'home' && (
           <HomeSkeletonGate>
-          <div>
+          <div className="flat-glass">
             <ProductExplodedShowcase
               mode="hero"
               currentUser={currentUser}

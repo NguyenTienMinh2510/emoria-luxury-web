@@ -16,8 +16,8 @@ export default function CollectionShowcase({ onSelectProduct, onOpenNfcDemo }) {
       <div className="absolute inset-0 bg-diamond-pattern opacity-60 pointer-events-none" />
 
       {/* Decorative Radial Ambient Glows */}
-      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[450px] h-[450px] bg-slate-400/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[550px] h-[550px] bg-blue-950/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[570px] h-[570px] soft-glow [--glow:rgb(148_163_184/.05)]" />
+      <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[670px] h-[670px] soft-glow [--glow:rgb(23_37_84/.2)]" />
 
       <div className="max-w-7xl mx-auto w-full flex flex-col lg:flex-row items-center justify-between gap-8 px-4 sm:px-8 relative z-10">
         

@@ -133,7 +133,7 @@ export default function ProductCatalog({
       className="relative min-h-[85vh] w-full py-20 px-4 sm:px-6 lg:px-8 bg-dark-950 bg-diamond-pattern overflow-hidden"
     >
       {/* Background Decorative Glow */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-slate-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[920px] h-[520px] soft-glow [--glow:rgb(100_116_139/.05)]" />
 
       <div className="max-w-7xl mx-auto relative z-10">
         
