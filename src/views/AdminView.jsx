@@ -37,6 +37,7 @@ import {
   deleteArticleAdmin,
   moderateArticleComment
 } from '../services/articleService';
+import { tr } from '../i18n/translator.js';
 
 export default function AdminView({
   currentUser,
@@ -75,7 +76,7 @@ export default function AdminView({
 
   const handleToggleGuestHouse = async () => {
     if (guestHouseBusy || guestHouseEnabled === null) return;
-    if (guestHouseEnabled && !window.confirm('Tắt Sự kiện Guest xây nhà sẽ xóa vĩnh viễn ngôi nhà, ảnh và tài khoản của khách anonymous chưa đăng ký. Nhà của người đã đăng ký được giữ lại ở chế độ chỉ xem. Bạn có chắc muốn tắt?')) return;
+    if (guestHouseEnabled && !window.confirm(tr('Tắt Sự kiện Guest xây nhà sẽ xóa vĩnh viễn ngôi nhà, ảnh và tài khoản của khách anonymous chưa đăng ký. Nhà của người đã đăng ký được giữ lại ở chế độ chỉ xem. Bạn có chắc muốn tắt?'))) return;
     setGuestHouseBusy(true);
     try {
       await updateGuestHouseEnabled(!guestHouseEnabled);
@@ -150,7 +151,7 @@ export default function AdminView({
       setTimeout(() => setSaveMessage(''), 3000);
       if (onRefresh) onRefresh();
     } catch (err) {
-      alert(err.message);
+      alert(tr(err.message));
     } finally {
       setUpdatingOrderId(null);
     }
@@ -209,7 +210,7 @@ export default function AdminView({
       setTimeout(() => setSaveMessage(''), 3000);
       if (onRefresh) onRefresh();
     } else {
-      alert(res.message || 'Lỗi khi lưu bài viết.');
+      alert(tr(res.message || 'Lỗi khi lưu bài viết.'));
     }
   };
 
@@ -224,7 +225,7 @@ export default function AdminView({
       setTimeout(() => setSaveMessage(''), 3000);
       if (onRefresh) onRefresh();
     } else {
-      alert(res.message || t('Lỗi khi xóa bài viết.', 'Failed to delete article.'));
+      alert(tr(res.message) || t('Lỗi khi xóa bài viết.', 'Failed to delete article.'));
     }
   };
 
@@ -248,7 +249,7 @@ export default function AdminView({
       setSaveMessage(`Đã ${nextStatus === 'approved' ? 'phê duyệt' : nextStatus === 'hidden' ? 'ẩn' : 'xóa'} bình luận.`);
       setTimeout(() => setSaveMessage(''), 3000);
     } else {
-      alert(res.message || 'Không thể xử lý bình luận.');
+      alert(tr(res.message || 'Không thể xử lý bình luận.'));
     }
   };
 
@@ -411,7 +412,7 @@ export default function AdminView({
               </div>
 
               <PaymentReview/>
-              <div className="flex flex-wrap items-center gap-3"><label className="store-label">{t("Lọc trạng thái","Filter status")}<select className="store-input" value={orderStatus} onChange={e=>{setOrderStatus(e.target.value);setOrderPage(0);}}>{[['',t("Tất cả","All")],['pending_payment',t("Chờ thanh toán / duyệt","Awaiting payment / review")],['confirmed',t("Đã tiếp nhận","Accepted")],['crafting_nfc',t("Đang chuẩn bị","Preparing")],['shipping',t("Đang giao","Shipping")],['completed',t("Đã giao","Delivered")],['cancelled',t("Đã hủy","Cancelled")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button className="store-button" disabled={!orderPage||isLoadingOrders} onClick={()=>setOrderPage(p=>p-1)}>{t("Trước","Previous")}</button><span>Trang {orderPage+1}</span><button className="store-button" disabled={orders.length<25||isLoadingOrders} onClick={()=>setOrderPage(p=>p+1)}>{t("Sau","Next")}</button></div>
+              <div className="flex flex-wrap items-center gap-3"><label className="store-label">{t("Lọc trạng thái","Filter status")}<select className="store-input" value={orderStatus} onChange={e=>{setOrderStatus(e.target.value);setOrderPage(0);}}>{[['',t("Tất cả","All")],['pending_payment',t("Chờ thanh toán / duyệt","Awaiting payment / review")],['confirmed',t("Đã tiếp nhận","Accepted")],['crafting_nfc',t("Đang chuẩn bị","Preparing")],['shipping',t("Đang giao","Shipping")],['completed',t("Đã giao","Delivered")],['cancelled',t("Đã hủy","Cancelled")]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button className="store-button" disabled={!orderPage||isLoadingOrders} onClick={()=>setOrderPage(p=>p-1)}>{t("Trước","Previous")}</button><span>{t('Trang','Page')} {orderPage+1}</span><button className="store-button" disabled={orders.length<25||isLoadingOrders} onClick={()=>setOrderPage(p=>p+1)}>{t("Sau","Next")}</button></div>
               {isLoadingOrders ? (
                 <div className="p-12 text-center text-slate-400">
                   <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-slate-500" />
@@ -460,9 +461,9 @@ export default function AdminView({
                       <div className="grid sm:grid-cols-3 gap-4 text-xs">
                         <div>
                           <p className="text-slate-400">{t("Khách hàng:","Customer:")}</p>
-                          <p className="font-bold text-white mt-0.5">{ord.customerName || t("Khách vãng lai","Guest")}</p>
+                          <p className="font-bold text-white mt-0.5" translate={ord.customerName ? 'no' : undefined}>{ord.customerName || t("Khách vãng lai","Guest")}</p>
                           <p className="text-slate-400 font-mono mt-0.5">{ord.phone}</p>
-                          <p className="text-slate-400 mt-1 line-clamp-2">{ord.address}</p>
+                          <p className="text-slate-400 mt-1 line-clamp-2" translate="no">{ord.address}</p>
                         </div>
                         <div>
                           <p className="text-slate-400">{t("Thanh toán:","Payment:")}</p>
@@ -615,7 +616,7 @@ export default function AdminView({
                       {art.cover_image && (
                         <img
                           src={art.cover_image}
-                          alt={art.title}
+                          alt={art.title} translate="no"
                           className="w-full h-40 object-cover rounded-xl mb-3"
                         />
                       )}
@@ -629,8 +630,8 @@ export default function AdminView({
                         </span>
                         <span className="text-[11px] text-slate-400">{art.category}</span>
                       </div>
-                      <h3 className="font-serif text-base font-bold text-white line-clamp-2">{art.title}</h3>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">{art.excerpt}</p>
+                      <h3 className="font-serif text-base font-bold text-white line-clamp-2" translate="no">{art.title}</h3>
+                      <p className="text-xs text-slate-400 mt-1 line-clamp-2" translate="no">{art.excerpt}</p>
                     </div>
 
                     <div className="flex items-center justify-between pt-3 border-t border-white/10 text-xs">

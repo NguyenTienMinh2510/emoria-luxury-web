@@ -19,7 +19,7 @@ export default function ShopView({
   onOpenNfcDemo,
   onOpenCart,
 }) {
-  const { t, tBilingual, language } = useLanguage();
+  const { t, tBilingual, language, locale } = useLanguage();
   const { products, settings, loading: catalogLoading, error: catalogError } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   useEffect(() => { setSearchQuery(initialSearch); }, [initialSearch]);
@@ -273,7 +273,12 @@ export default function ShopView({
             </div>
 
             {/* Product Grid */}
-            {catalogLoading ? <p role="status">Đang tải sản phẩm…</p> : catalogError ? <p role="alert">{catalogError}</p> : filteredProducts.length === 0 ? (
+            {catalogLoading ? (
+              <div role="status" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <span className="sr-only">Đang tải sản phẩm…</span>
+                {['[--at:0s]', '[--at:.15s]', '[--at:.3s]', '[--at:.45s]'].map(at => <div key={at} className={`skeleton-block ${at} h-[440px] rounded-2xl`} />)}
+              </div>
+            ) : catalogError ? <p role="alert">{catalogError}</p> : filteredProducts.length === 0 ? (
               <div className="py-20 text-center rounded-3xl bg-white/[0.02] border border-white/10">
                 <Package className="w-12 h-12 text-slate-500 mx-auto mb-3 stroke-1" />
                 <h3 className="font-serif text-lg font-semibold text-white mb-1">Không tìm thấy sản phẩm phù hợp</h3>
@@ -417,7 +422,7 @@ export default function ShopView({
                           title="Thêm vào giỏ hàng"
                         >
                           <ShoppingBag className="w-3.5 h-3.5" />
-                          <span>Mua</span>
+                          <span>{t('Mua', 'Buy')}</span>
                         </button>
                       </div>
                     </div>
@@ -542,7 +547,7 @@ export default function ShopView({
                             </span>
                           </div>
                           <p className="text-xs text-slate-400 mt-1">
-                            Đặt ngày: {new Date(order.createdAt).toLocaleString('vi-VN')}
+                            Đặt ngày: {new Date(order.createdAt).toLocaleString(locale)}
                           </p>
                         </div>
 
@@ -566,7 +571,7 @@ export default function ShopView({
                               <div>
                                 <p className="font-semibold text-white">{item.name}</p>
                                 <p className="text-slate-400 text-[11px]">
-                                  Size: {item.size} • SL: {item.quantity} {item.isGift ? '• (Hộp quà +35k)' : ''}
+                                  Size: {item.size} • {t('SL', 'Qty')}: {item.quantity} {item.isGift ? '• (Hộp quà +35k)' : ''}
                                 </p>
                               </div>
                             </div>
@@ -581,14 +586,14 @@ export default function ShopView({
                       {order.accessLevel!=='summary'&&<div className="p-3 rounded-xl bg-black/40 border border-white/5 text-xs text-slate-300 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                           <span className="text-slate-500">Người nhận: </span>
-                          <span className="font-medium text-white">{order.customerName} ({order.phone})</span>
+                          <span className="font-medium text-white" translate="no">{order.customerName} ({order.phone})</span>
                         </div>
                         <div>
                           <span className="text-slate-500">Địa chỉ giao: </span>
-                          <span className="font-medium text-white">{order.address}, {order.city}</span>
+                          <span className="font-medium text-white" translate="no">{order.address}, {order.city}</span>
                         </div>
                       </div>}
-                      <div className="p-4 border border-white/10 rounded-xl mb-4 space-y-2 text-sm break-words"><p>Đơn vị vận chuyển: {order.shippingCarrier||'Chưa bàn giao'}</p>{order.trackingNumber&&<p>Mã vận đơn: <span className="font-mono select-all">{order.trackingNumber}</span></p>}{order.deliveryEstimate&&<p>Dự kiến giao: {new Date(order.deliveryEstimate+'T00:00:00').toLocaleDateString('vi-VN')}</p>}{order.shippingNote&&<p className="whitespace-pre-wrap">{order.shippingNote}</p>}</div>
+                      <div className="p-4 border border-white/10 rounded-xl mb-4 space-y-2 text-sm break-words"><p>Đơn vị vận chuyển: {order.shippingCarrier||'Chưa bàn giao'}</p>{order.trackingNumber&&<p>Mã vận đơn: <span className="font-mono select-all">{order.trackingNumber}</span></p>}{order.deliveryEstimate&&<p>Dự kiến giao: {new Date(order.deliveryEstimate+'T00:00:00').toLocaleDateString(locale)}</p>}{order.shippingNote&&<p className="whitespace-pre-wrap">{order.shippingNote}</p>}</div>
                       {order.accessLevel!=='summary'&&<PaymentStatus order={order} autoRefresh lookupToken={trackingToken||(/^[0-9a-f-]{36}$/i.test(trackingInput.trim())?trackingInput.trim():undefined)}/>}
                       {/* Timeline status */}
                       <div>
@@ -598,7 +603,7 @@ export default function ShopView({
                             <div key={sIdx} className="relative text-xs">
                               <div className="w-2 h-2 rounded-full bg-white absolute -left-[21px] top-1.5 shadow-silver-glow" />
                               <p className="text-slate-200 font-medium">{step.description}</p>
-                              <p className="text-[10px] text-slate-500">{new Date(step.time).toLocaleString('vi-VN')}</p>
+                              <p className="text-[10px] text-slate-500">{new Date(step.time).toLocaleString(locale)}</p>
                             </div>
                           ))}
                         </div>

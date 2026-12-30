@@ -20,6 +20,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { getMyProfile, updateMyProfile } from '../services/profileService';
 import ModalFrame from './ModalFrame';
 import CustomerOrders from './CustomerOrders';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 export default function AuthDialog({ 
   isOpen, 
@@ -32,6 +33,7 @@ export default function AuthDialog({
   initialMode = 'login',
   onNavigateToMemory
 }) {
+  const { t } = useLanguage();
   // Auth Modes: 'login' | 'register' | 'forgot' | 'reset'
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -216,7 +218,7 @@ export default function AuthDialog({
 
     try {
       if (!isSupabaseConfigured()) {
-        throw new Error('Chưa kết nối máy chủ Supabase.');
+        throw new Error('Chưa kết nối được máy chủ.');
       }
 
       const redirectTo = new URL('/?auth=recovery', window.location.origin).href;
@@ -403,8 +405,10 @@ export default function AuthDialog({
 
             {/* Profile Edit Form */}
             {profileLoading ? (
-              <div className="text-center py-8 text-slate-400 text-sm">
-                Đang tải thông tin hồ sơ...
+              <div role="status" className="space-y-4">
+                <span className="sr-only">Đang tải thông tin hồ sơ...</span>
+                <div className="skeleton-block h-40 rounded-2xl" />
+                <div className="skeleton-block [--at:.15s] h-24 rounded-2xl" />
               </div>
             ) : (
               <form onSubmit={handleSaveProfile} className="space-y-4">
@@ -467,7 +471,7 @@ export default function AuthDialog({
                       className="store-input w-full"
                     >
                       <option value="">-- Chọn giới tính --</option>
-                      <option value="Nam">Nam</option>
+                      <option value="Nam">{t('Nam', 'Male')}</option>
                       <option value="Nữ">Nữ</option>
                       <option value="Khác">Khác</option>
                     </select>

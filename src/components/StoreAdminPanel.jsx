@@ -3,6 +3,7 @@ import { apiRequest } from '../services/apiClient.js';
 import { callStore } from '../services/catalogService';
 import { useStore } from './StoreProvider';
 import { Sparkles, Eye } from 'lucide-react';
+import { tr } from '../i18n/translator.js';
 
 export default function StoreAdminPanel({ section = 'catalog' }) {
   const store = useStore();
@@ -183,8 +184,8 @@ export default function StoreAdminPanel({ section = 'catalog' }) {
         {message && <p role="status" className="text-sm text-amber-300">{message}</p>}
         {contacts.map(c => (
           <div className="p-4 rounded-xl border border-white/10 space-y-2" key={c.id}>
-            <p className="font-medium">{c.name} · {c.phone}</p>
-            <p className="text-sm text-slate-300 whitespace-pre-line">{c.note}</p>
+            <p className="font-medium" translate="no">{c.name} · {c.phone}</p>
+            <p className="text-sm text-slate-300 whitespace-pre-line" translate="no">{c.note}</p>
             <label className="text-xs flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -315,7 +316,7 @@ export default function StoreAdminPanel({ section = 'catalog' }) {
             disabled={busy}
             className="px-4 py-2.5 rounded-xl border border-white/20 text-sm hover:bg-white/5 disabled:opacity-40"
             onClick={() => {
-              if (window.confirm("Tải lại và bỏ phần chỉnh sửa chưa lưu?")) store.refresh();
+              if (window.confirm(tr("Tải lại và bỏ phần chỉnh sửa chưa lưu?"))) store.refresh();
             }}
           >
             Tải lại
@@ -520,7 +521,7 @@ export default function StoreAdminPanel({ section = 'catalog' }) {
                   type="button"
                   className="text-xs underline text-amber-300 hover:text-amber-200"
                   onClick={() => {
-                    const size = window.prompt("Tên kích cỡ mới (ví dụ: 16, 17, 18 hoặc 45cm):");
+                    const size = window.prompt(tr("Tên kích cỡ mới (ví dụ: 16, 17, 18 hoặc 45cm):"));
                     if (size?.trim() && !p.variants.some(v => v.size === size.trim())) {
                       setProducts(prev => prev.map((x, i) => i === index ? {
                         ...x,

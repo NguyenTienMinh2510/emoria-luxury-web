@@ -28,6 +28,7 @@ import { getMemoryByTag, updateMemory } from '../services/memoryViewerService';
 import { uploadMedia } from '../services/storageService';
 import { supabase } from '../lib/supabaseClient';
 import {createShareUrl} from '../services/shareLinks.js';
+import { tr } from '../i18n/translator.js';
 
 export default function MemoryViewer({ tagUid: propTag, token: propToken, onClose, currentUser, onEditMedia }) {
   // Read params from URL query or props
@@ -140,7 +141,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
         colors: ['#ffffff', '#cbd5e1', '#94a3b8'],
       });
     } catch (err) {
-      alert(err.message || 'Tải tệp lên thất bại');
+      alert(tr(err.message || 'Tải tệp lên thất bại'));
     } finally {
       setIsUploading(false);
       setUploadProgressText('');
@@ -179,7 +180,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
         colors: ['#ffffff', '#cbd5e1', '#94a3b8', '#38bdf8'],
       });
     } catch (err) {
-      alert(err.message || 'Lỗi lưu thông tin kỷ niệm.');
+      alert(tr(err.message || 'Lỗi lưu thông tin kỷ niệm.'));
     } finally {
       setIsSaving(false);
     }
@@ -196,13 +197,12 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/90 backdrop-blur-2xl">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-12 h-12 border-3 border-slate-200 border-t-transparent rounded-full animate-spin shadow-silver-glow" />
-          <div className="space-y-1">
-            <h3 className="font-serif text-lg font-bold text-metallic">Đang Giải Mã Chip NFC S925</h3>
-            <p className="text-xs text-slate-400">Đang đồng bộ hóa Memory Space từ Supabase...</p>
-          </div>
+      <div role="status" className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-dark-950/90 backdrop-blur-2xl">
+        <span className="sr-only">Đang mở kỷ niệm của bạn…</span>
+        <div className="flex h-[85svh] w-full max-w-4xl flex-col gap-4 rounded-3xl glass-panel border border-white/20 bg-dark-900/95 p-5 sm:gap-5 sm:p-8 md:p-10">
+          <div className="skeleton-block h-14 shrink-0 rounded-2xl" />
+          <div className="skeleton-block [--at:.15s] min-h-0 flex-[3] rounded-3xl" />
+          <div className="skeleton-block [--at:.3s] min-h-0 flex-[2] rounded-3xl" />
         </div>
       </div>
     );
@@ -364,7 +364,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 <div>
                   <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-slate-300" />
-                    Bộ Sưu Tập Ảnh &amp; Video (Supabase Storage)
+                    Bộ Sưu Tập Ảnh &amp; Video
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Chỉnh sửa album và tải tệp an toàn trong Memory Space.
@@ -411,7 +411,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                     {item.type === 'video' ? (
                       <video src={item.url} className="w-full h-full object-cover" />
                     ) : (
-                      <img src={item.url} alt={item.caption || 'Memory media'} className="w-full h-full object-cover" />
+                      <img src={item.url} alt={item.caption || 'Memory media'} translate="no" className="w-full h-full object-cover" />
                     )}
 
                     <button
@@ -459,7 +459,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang lưu vào Supabase...</span>
+                    <span>Đang lưu kỷ niệm...</span>
                   </>
                 ) : (
                   <>
@@ -480,13 +480,13 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Kỷ niệm đã được cập nhật thành công lên Supabase Cloud!</span>
+                <span>Kỷ niệm đã được cập nhật thành công!</span>
               </motion.div>
             )}
 
             {/* Main Title & Metadata */}
             <div className="text-center space-y-2">
-              <h1 className="text-2xl sm:text-4xl font-serif font-bold text-metallic tracking-wide">
+              <h1 className="text-2xl sm:text-4xl font-serif font-bold text-metallic tracking-wide" translate="no">
                 {memory.title}
               </h1>
               <div className="flex items-center justify-center gap-4 text-xs text-slate-400">
@@ -495,7 +495,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-slate-400" /> {memory.author}
+                  <User className="w-3.5 h-3.5 text-slate-400" /> <span translate="no">{memory.author}</span>
                 </span>
               </div>
             </div>
@@ -542,14 +542,14 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                       ) : (
                         <img
                           src={item.url}
-                          alt={item.caption || 'Kỷ niệm'}
+                          alt={item.caption || 'Kỷ niệm'} translate={item.caption ? 'no' : undefined}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         />
                       )}
 
                       {/* Hover Overlay with caption */}
                       <div className="absolute inset-0 bg-gradient-to-t from-dark-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
-                        <p className="text-xs font-semibold text-white truncate">{item.caption || 'Kỷ niệm quý giá'}</p>
+                        <p className="text-xs font-semibold text-white truncate" translate={item.caption ? 'no' : undefined}>{item.caption || 'Kỷ niệm quý giá'}</p>
                         <span className="text-[10px] text-slate-400 capitalize">{item.type}</span>
                       </div>
                     </motion.div>
@@ -564,7 +564,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
                   Thông Điệp Gửi Trao
                 </h3>
-                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.04] border border-white/10 text-slate-200 text-sm sm:text-base leading-relaxed whitespace-pre-wrap font-sans">
+                <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.04] border border-white/10 text-slate-200 text-sm sm:text-base leading-relaxed whitespace-pre-wrap font-sans" translate="no">
                   {memory.message}
                 </div>
               </div>
@@ -632,13 +632,13 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 ) : (
                   <img
                     src={selectedMedia.url}
-                    alt={selectedMedia.caption || 'Kỷ niệm'}
+                    alt={selectedMedia.caption || 'Kỷ niệm'} translate={selectedMedia.caption ? 'no' : undefined}
                     className="max-h-[80vh] w-auto object-contain mx-auto"
                   />
                 )}
 
                 {selectedMedia.caption && (
-                  <div className="p-4 bg-dark-900 border-t border-white/10 text-center text-xs text-slate-300">
+                  <div className="p-4 bg-dark-900 border-t border-white/10 text-center text-xs text-slate-300" translate="no">
                     {selectedMedia.caption}
                   </div>
                 )}

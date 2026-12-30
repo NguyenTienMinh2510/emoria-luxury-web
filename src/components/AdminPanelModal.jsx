@@ -34,8 +34,11 @@ import {
   DEMO_ARTICLES,
   DEMO_COMMENTS
 } from '../services/articleService';
+import { tr } from '../i18n/translator.js';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('marketing'); // 'orders' | 'articles' | 'moderation' | 'system' | 'nfc' | 'infrastructure'
 
   // Orders State
@@ -154,12 +157,12 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
       setTimeout(() => setSaveMessage(''), 3000);
       if (onRefresh) onRefresh();
     } else {
-      alert(res.message || 'Lỗi khi lưu bài viết.');
+      alert(tr(res.message || 'Lỗi khi lưu bài viết.'));
     }
   };
 
   const handleDeleteArticle = async (art) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn bài viết "${art.title}" không? Hành động này không thể hoàn tác.`)) {
+    if (!window.confirm(t('Bạn có chắc chắn muốn xóa vĩnh viễn bài viết "{title}" không? Hành động này không thể hoàn tác.', 'Permanently delete the article "{title}"? This can\'t be undone.', { title: art.title }))) {
       return;
     }
     const res = await deleteArticleAdmin(art.id);
@@ -169,7 +172,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
       setTimeout(() => setSaveMessage(''), 3000);
       if (onRefresh) onRefresh();
     } else {
-      alert(res.message || 'Lỗi khi xóa bài viết.');
+      alert(tr(res.message || 'Lỗi khi xóa bài viết.'));
     }
   };
 
@@ -194,7 +197,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
       setSaveMessage(`Đã ${nextStatus === 'approved' ? 'phê duyệt' : nextStatus === 'hidden' ? 'ẩn' : 'xóa'} bình luận.`);
       setTimeout(() => setSaveMessage(''), 3000);
     } else {
-      alert(res.message || 'Không thể xử lý bình luận.');
+      alert(tr(res.message || 'Không thể xử lý bình luận.'));
     }
   };
 
@@ -210,7 +213,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
       setUpdatingOrderId(null);
       if (onRefresh) onRefresh();
     } catch (err) {
-      alert(err.message);
+      alert(tr(err.message));
       setUpdatingOrderId(null);
     }
   };
@@ -399,7 +402,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
           {activeTab==='catalog' && <StoreAdminPanel />}
           {activeTab==='store-settings' && <StoreAdminPanel section="settings" />}
           {activeTab==='contacts' && <StoreAdminPanel section="contacts" />}
-          {activeTab==='orders' && <div className="flex flex-wrap gap-3 mb-4"><input aria-label="Tìm mã đơn" placeholder="Tìm mã đơn" className="store-input !w-64" value={orderSearch} onChange={e=>{setOrderSearch(e.target.value);setOrderPage(0);}}/><button disabled={!orderPage} onClick={()=>setOrderPage(p=>p-1)}>Trước</button><span>Trang {orderPage+1}</span><button disabled={orders.length<25} onClick={()=>setOrderPage(p=>p+1)}>Sau</button><button onClick={async()=>{try{const n=await callStore('rpc_expire_orders');await loadData();setSaveMessage(`Đã xử lý ${n} đơn hết hạn.`);}catch(e){setSaveMessage(e.message);}}}>Xử lý đơn hết hạn</button></div>}
+          {activeTab==='orders' && <div className="flex flex-wrap gap-3 mb-4"><input aria-label="Tìm mã đơn" placeholder="Tìm mã đơn" className="store-input !w-64" value={orderSearch} onChange={e=>{setOrderSearch(e.target.value);setOrderPage(0);}}/><button disabled={!orderPage} onClick={()=>setOrderPage(p=>p-1)}>Trước</button><span>{t('Trang','Page')} {orderPage+1}</span><button disabled={orders.length<25} onClick={()=>setOrderPage(p=>p+1)}>{t('Sau','Next')}</button><button onClick={async()=>{try{const n=await callStore('rpc_expire_orders');await loadData();setSaveMessage(`Đã xử lý ${n} đơn hết hạn.`);}catch(e){setSaveMessage(e.message);}}}>Xử lý đơn hết hạn</button></div>}
           {activeTab === 'video-moderation' && <VideoModerationAdmin/>}
           {activeTab === 'events-moderation' && <EventModerationAdmin/>}
           {activeTab === 'orders' && (
@@ -421,7 +424,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-white text-sm">{order.id}</span>
                         <span className="text-slate-400 font-light">
-                          {order.customerName} ({order.phone})
+                          <span translate="no">{order.customerName}</span> ({order.phone})
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
@@ -435,7 +438,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
                     </div>
 
                     <div className="text-[11px] text-slate-400">
-                      <strong>Địa chỉ: </strong> {order.address}, {order.city} •
+                      <strong>Địa chỉ: </strong> <span translate="no">{order.address}, {order.city}</span> •
                       <strong> Thanh toán: </strong> <span className="uppercase text-slate-200">{order.paymentMethod}</span>
                     </div>
 
@@ -541,7 +544,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
                       <span>{editingArticleId ? 'Chỉnh Sửa Bài Viết' : 'Soạn Bài Viết Mới'}</span>
                     </h4>
                     <button
-                      onClick={() => {if(window.confirm('Đóng trình soạn thảo? Thay đổi chưa lưu sẽ mất.'))setIsEditorOpen(false);}}
+                      onClick={() => {if(window.confirm(tr('Đóng trình soạn thảo? Thay đổi chưa lưu sẽ mất.')))setIsEditorOpen(false);}}
                       className="p-1 rounded-lg text-slate-400 hover:text-white"
                     >
                       <X className="w-4 h-4" />
@@ -663,7 +666,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
                     <div className="flex items-center gap-3">
                       <img
                         src={art.cover_image}
-                        alt={art.title}
+                        alt={art.title} translate="no"
                         className="w-16 h-12 rounded-lg object-cover bg-white/5 border border-white/10 shrink-0"
                       />
                       <div>
@@ -677,7 +680,7 @@ export default function AdminPanelModal({ isOpen, onClose, onRefresh }) {
                           </span>
                           <span className="text-[10px] text-slate-400">{art.category}</span>
                         </div>
-                        <h4 className="font-semibold text-white text-xs line-clamp-1">{art.title}</h4>
+                        <h4 className="font-semibold text-white text-xs line-clamp-1" translate="no">{art.title}</h4>
                         <p className="text-[10px] text-slate-400 font-mono mt-0.5">
                           slug: /{art.slug} • {art.view_count || 0} lượt đọc • {art.likes_count || 0} lượt thích
                         </p>

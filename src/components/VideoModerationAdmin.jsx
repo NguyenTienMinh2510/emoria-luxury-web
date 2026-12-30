@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {apiRequest} from '../services/apiClient.js';
 import {VIOLATION_LABELS} from '../services/videoLabels.js';
+import { tr } from '../i18n/translator.js';
 
 const statusLabels = {
   uploaded: 'Đã tải · chờ kiểm duyệt',
@@ -238,7 +239,7 @@ export default function VideoModerationAdmin() {
       setTimeout(() => setOverrideMsg(''), 4000);
       setRefresh(n => n + 1);
     } catch (err) {
-      alert(err.message || t('Lỗi khi duyệt đặc cách.', 'Failed to approve media.'));
+      alert(tr(err.message) || t('Lỗi khi duyệt đặc cách.', 'Failed to approve media.'));
     } finally {
       setActionBusy('');
     }
@@ -535,7 +536,7 @@ export default function VideoModerationAdmin() {
                       {/* Dòng 1: Tác giả, Badge phân loại và HUY HIỆU KẾT QUẢ CUỐI CÙNG */}
                       <div className="flex flex-wrap items-center justify-between gap-2.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <strong className="text-white text-base font-serif">{session.author_name}</strong>
+                          <strong className="text-white text-base font-serif" translate="no">{session.author_name}</strong>
 
                           {/* Kỷ vật Tag */}
                           <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/10 text-amber-300 border border-white/15">
@@ -890,7 +891,7 @@ export default function VideoModerationAdmin() {
           {t("Trang trước", "Previous")}
         </button>
         <span className="text-xs text-slate-300">
-          Trang {page + 1}
+          {t("Trang", "Page")} {page + 1}
         </span>
         <button
           className="store-button"

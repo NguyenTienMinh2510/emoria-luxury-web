@@ -9,7 +9,7 @@ import { useStore } from './components/StoreProvider';
 import ArticlesSection from './components/ArticlesSection';
 import HeroSection from './components/HeroSection';
 import ProductExplodedShowcase from './components/ProductExplodedShowcase';
-import MotionEntryGate from './components/MotionEntryGate.jsx';
+import PageSkeleton, { HomeSkeletonGate } from './components/PageSkeleton.jsx';
 import CollectionShowcase from './components/CollectionShowcase';
 import ProductCatalog from './components/ProductCatalog';
 import FeedbackSection from './components/FeedbackSection';
@@ -30,6 +30,7 @@ import {
   updateSystemAvailability,
   signOutUser
 } from './services/authRoleService';
+import { tr } from './i18n/translator.js';
 
 const NfcLanding = lazy(() => import('./components/NfcLanding'));
 const ShopView = lazy(() => import('./views/ShopView'));
@@ -131,7 +132,7 @@ export default function App() {
   const sessionSequence = useRef(0);
 
   const navigateTo = (view) => {
-    if (!canNavigateView(currentViewRef.current, view, navigationDirtyRef.current?.current, message => window.confirm(message))) return false;
+    if (!canNavigateView(currentViewRef.current, view, navigationDirtyRef.current?.current, message => window.confirm(tr(message)))) return false;
     if (view !== currentViewRef.current) {
       setActiveMatchId(null);
       setMatchInviteToken(null);
@@ -140,7 +141,7 @@ export default function App() {
     setCurrentView(view);
     return true;
   };
-  const confirmSignOut = () => canNavigateView(currentViewRef.current, 'signed-out', navigationDirtyRef.current?.current, message => window.confirm(message));
+  const confirmSignOut = () => canNavigateView(currentViewRef.current, 'signed-out', navigationDirtyRef.current?.current, message => window.confirm(tr(message)));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -266,7 +267,7 @@ export default function App() {
       const studioRoute=readStudioRoute(q);
       const targetView=readEntryView(q);
       const sameContext=JSON.stringify(readStudioRoute(new URL(currentRouteRef.current).search))===JSON.stringify(studioRoute);
-      if (!canNavigateView(currentViewRef.current, targetView, navigationDirtyRef.current?.current, message => window.confirm(message), sameContext)) {
+      if (!canNavigateView(currentViewRef.current, targetView, navigationDirtyRef.current?.current, message => window.confirm(tr(message)), sameContext)) {
         window.history.pushState({}, '', currentRouteRef.current);
         return;
       }
@@ -430,7 +431,7 @@ export default function App() {
   };
 
   // SYSTEM MAINTENANCE GATE CHECK
-  if(!systemReady||!routeReady)return <MotionEntryGate pending waitForFrames={currentView === 'home'} />;
+  if(!systemReady||!routeReady)return <PageSkeleton nav home={currentView === 'home'} />;
   const isSystemBlocked = systemConfig.isMaintenanceMode && 
     authSession.role === ROLES.GUEST && 
     !vipBypassed;
@@ -522,10 +523,10 @@ export default function App() {
       {store.error&&<div role="alert" className="fixed bottom-4 left-4 right-4 z-[70] p-4 bg-dark-900 border border-red-300/30 rounded-xl text-sm">{store.error} <button className="underline ml-3" onClick={store.refresh}>Thử lại</button></div>}
       {/* Main Dynamic View Area */}
       <main>
-        <DeferredContent key={currentView}>
+        <DeferredContent key={currentView} fallback={<PageSkeleton />}>
         {/* VIEW 1: TRANG CHỦ & CÂU CHUYỆN THƯƠNG HIỆU (MẶC ĐỊNH) */}
         {currentView === 'home' && (
-          <MotionEntryGate>
+          <HomeSkeletonGate>
           <div>
             <ProductExplodedShowcase
               mode="hero"
@@ -601,7 +602,7 @@ export default function App() {
 
             <ContactSection />
           </div>
-          </MotionEntryGate>
+          </HomeSkeletonGate>
         )}
 
         {/* VIEW 2: DEDICATED STOREFRONT / SHOPPING INTERFACE */}
@@ -880,7 +881,7 @@ export default function App() {
               </div>
 
               <div className="pt-2 border-t border-white/10 text-[10px] text-slate-500 leading-tight">
-                Chế độ bảo mật RBAC kích hoạt. Vai trò chỉ được cấp từ máy chủ Supabase Auth, không thể tự sửa phía client.
+                Chế độ bảo mật RBAC kích hoạt. Vai trò chỉ được cấp từ máy chủ, không thể tự sửa phía client.
               </div>
             </div>
           )}

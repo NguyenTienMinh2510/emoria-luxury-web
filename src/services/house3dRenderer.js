@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {DECORATIONS, roomDecorations, getDefaultPosition, houseLighting, gyroTilt, houseAssetUrl, houseGalleryMemories} from './house3d.js';
 import {createPlacementSolver, placementTriangles, transformDecoration} from './housePlacement.js';
+import { tr } from '../i18n/translator.js';
 
 export function createHouseRenderer(host, {onRoom, onPhoto, onDecorItem, onSurfaceTap, onPlacementPreview, getPlacement, getDragPlacement, isEditing, onGyroChange, onError, onReady}) {
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
@@ -233,7 +234,7 @@ export function createHouseRenderer(host, {onRoom, onPhoto, onDecorItem, onSurfa
       lastTitle=next.title;titleTexture?.dispose();
       const c=document.createElement('canvas');c.width=1024;c.height=144;const ctx=c.getContext('2d');
       ctx.fillStyle='#4b3128';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 48px Georgia, serif';
-      const title=(next.title||'Ngôi nhà của đôi mình').slice(0,120);
+      const title=(next.title||tr('Ngôi nhà của đôi mình')).slice(0,120);
       while(ctx.measureText(title).width>990){const size=parseInt(ctx.font.match(/(\d+)px/)[1]);ctx.font=`600 ${size-1}px Georgia, serif`;}
       ctx.fillText(title,512,72);titleTexture=new THREE.CanvasTexture(c);titleTexture.colorSpace=THREE.SRGBColorSpace;titleMesh.material.map=titleTexture;titleMesh.material.needsUpdate=true;
     }

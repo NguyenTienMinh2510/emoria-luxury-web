@@ -50,7 +50,7 @@ export default function Navbar({
   return (
     <header
       style={{top:sandbox?24:0}}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`page-fade-in fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
           ? 'bg-dark-950/90 backdrop-blur-xl border-b border-white/10 shadow-2xl py-2.5'
           : 'bg-gradient-to-b from-dark-950/95 via-dark-950/60 to-transparent backdrop-blur-md py-3.5'
@@ -227,7 +227,7 @@ export default function Navbar({
             {/* Auth / Account Profile Button */}
             <button
               onClick={onOpenAuth}
-              aria-label={currentUser?`Tài khoản ${currentUser}`:t("Tài khoản","Account")}
+              aria-label={currentUser?t("Tài khoản {name}","Account {name}",{name:currentUser}):t("Tài khoản","Account")}
               className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1.5 cursor-pointer min-h-[38px]"
             >
               <div className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold transition-all ${

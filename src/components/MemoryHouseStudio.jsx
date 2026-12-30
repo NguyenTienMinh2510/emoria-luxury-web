@@ -37,6 +37,8 @@ import {
   trackEventAction,
   submitContentReport, sendHouseReply, getHouseReplies
 } from '../services/eventService.js';
+import { tr } from '../i18n/translator.js';
+import { useLanguage } from '../i18n/LanguageProvider.jsx';
 
 // Helper: Map saved rooms while preserving storytelling order and ensuring all 5 rooms exist
 function mapOrderedRooms(savedRooms, {newHouse = false} = {}) {
@@ -115,6 +117,7 @@ export default function MemoryHouseStudio({
   isAnonymous = false,
   onOpenAuth
 }) {
+  const { t, locale } = useLanguage();
   const [canEdit, setCanEdit] = useState(Boolean(currentUser) && !initialShareId);
   const isPublicVisitor = Boolean(initialShareId) || !currentUser || !canEdit;
 
@@ -752,9 +755,9 @@ export default function MemoryHouseStudio({
     const initialPhoto = currentRoomPhotos[0]?.photo_url || allPhotos[0]?.photo_url || '';
 
     setPostcardPhoto(initialPhoto);
-    setPostcardCoupleNames(houseTitle || 'Nhà của chúng mình');
-    setPostcardCaption(currentRoom?.note?.trim() || currentRoomPhotos[0]?.caption || 'Cùng nhau gom lại những khoảnh khắc dịu dàng nhất.');
-    setPostcardDate(currentRoomPhotos[0]?.date || new Date().toLocaleDateString('vi-VN'));
+    setPostcardCoupleNames(houseTitle || tr('Nhà của chúng mình'));
+    setPostcardCaption(currentRoom?.note?.trim() || currentRoomPhotos[0]?.caption || tr('Cùng nhau gom lại những khoảnh khắc dịu dàng nhất.'));
+    setPostcardDate(currentRoomPhotos[0]?.date || new Date().toLocaleDateString(locale));
     setPostcardShareStatus('');
 
     if (captureHouse3DRef.current) {
@@ -781,7 +784,7 @@ export default function MemoryHouseStudio({
       themeMode: postcardTheme,
       houseTitle,
       coupleNames: postcardCoupleNames,
-      roomName: currentRoom?.name || 'Ngôi Nhà Kỷ Niệm',
+      roomName: tr(currentRoom?.name || 'Ngôi Nhà Kỷ Niệm'),
       caption: postcardCaption,
       date: postcardDate,
       photoUrl: postcardPhoto,
@@ -823,8 +826,11 @@ export default function MemoryHouseStudio({
     try {
       const res = await sharePostcard({
         canvas: postcardCanvasRef.current,
-        title: `${houseTitle || 'Ngôi Nhà Kỷ Niệm'} - EMORIA`,
-        text: `Thiệp “${houseTitle || 'Ngôi Nhà Kỷ Niệm'}” của ${postcardCoupleNames || 'chúng mình'}${postcardDate ? ` · ${postcardDate}` : ''}${postcardCaption ? `: ${postcardCaption}` : ''}. Ghé thăm ngôi nhà 3D tại EMORIA nhé!`,
+        title: `${houseTitle || t('Ngôi Nhà Kỷ Niệm', 'Memory House')} - EMORIA`,
+        text: t('Thiệp “{title}” của {names}{date}{caption}. Ghé thăm ngôi nhà 3D tại EMORIA nhé!', '“{title}” postcard from {names}{date}{caption}. Visit the 3D house at EMORIA!', {
+          title: houseTitle || t('Ngôi Nhà Kỷ Niệm', 'Memory House'), names: postcardCoupleNames || t('chúng mình', 'us'),
+          date: postcardDate ? ` · ${postcardDate}` : '', caption: postcardCaption ? `: ${postcardCaption}` : ''
+        }),
         url: isPublished ? shareUrl : ''
       });
       if (res.success) {
@@ -854,7 +860,7 @@ export default function MemoryHouseStudio({
   };
 
   const handleBackToMemory = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onNavigateMemory) {
       onNavigateMemory(tagUid);
     } else if (onBack) {
@@ -867,7 +873,7 @@ export default function MemoryHouseStudio({
   };
 
   const handleSwitchToMatch = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onSwitchStudio) {
       onSwitchStudio('match');
     } else if (typeof window !== 'undefined') {
@@ -876,7 +882,7 @@ export default function MemoryHouseStudio({
   };
 
   const handleGoHome = () => {
-    if(!navigationDirtyRef&&isDirty.current&&!window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))return;
+    if(!navigationDirtyRef&&isDirty.current&&!window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))return;
     if (onNavigateHome) {
       onNavigateHome();
     } else if (typeof window !== 'undefined') {
@@ -1020,16 +1026,13 @@ export default function MemoryHouseStudio({
   // Loading State
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 pt-28 text-center" role="status">
-        <motion.div
-          animate={{ scale: [1, 1.1, 1], rotate: [0, 4, -4, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4 text-amber-400"
-        >
-          <Home className="w-8 h-8" />
-        </motion.div>
-        <p className="text-slate-300 font-medium">Đang chuẩn bị không gian Ngôi Nhà Kỷ Niệm...</p>
+      <div className="mx-auto min-h-[70vh] w-full max-w-7xl space-y-5 px-4 pt-28 pb-16" role="status">
         <span className="sr-only">Đang tải ngôi nhà</span>
+        <div className="skeleton-block h-20 rounded-3xl" />
+        <div className="flex flex-col gap-5 lg:h-[65vh] lg:flex-row">
+          <div className="skeleton-block [--at:.15s] h-[50vh] rounded-3xl lg:h-full lg:flex-[2]" />
+          <div className="skeleton-block [--at:.35s] h-64 rounded-3xl lg:h-full lg:flex-1" />
+        </div>
       </div>
     );
   }
@@ -1087,7 +1090,7 @@ export default function MemoryHouseStudio({
             {onNavigateShop && (
               <button
                 type="button"
-                onClick={() => {if(navigationDirtyRef||!isDirty.current||window.confirm('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?'))onNavigateShop();}}
+                onClick={() => {if(navigationDirtyRef||!isDirty.current||window.confirm(tr('Thay đổi chưa lưu xong. Bạn vẫn muốn rời studio?')))onNavigateShop();}}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-white/[0.04] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-medium transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
                 title="Xem Cửa Hàng & Bộ Sưu Tập"
               >
@@ -1472,7 +1475,7 @@ export default function MemoryHouseStudio({
                             <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-200">
                               <img
                                 src={mem.photo_url}
-                                alt={mem.caption || `Kỷ niệm ${memIdx + 1}`}
+                                alt={mem.caption || `Kỷ niệm ${memIdx + 1}`} translate={mem.caption ? 'no' : undefined}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-mono flex items-center gap-1 backdrop-blur-sm">
@@ -1674,7 +1677,7 @@ export default function MemoryHouseStudio({
                     </select>
                   </label><p className="text-xs text-stone-400">Thay đổi có hiệu lực với khách sau khi xuất bản. Chỉ bạn xem được lời hồi đáp.</p>
                   <button type="button" onClick={()=>getHouseReplies(tagUid).then(setGuestEntries).catch(e=>setError(houseErrorMessage(e)))} className="text-sm text-amber-200">Làm mới lời hồi đáp</button>
-                  {guestEntries.map(entry=><article key={entry.id} className="border-t border-white/10 py-2 text-sm"><strong>{entry.name}</strong><p>{entry.is_hidden?'Lời nhắn đã được ẩn':entry.kind==='heart'?'♥':entry.message}</p><button type="button" className="text-xs text-rose-300" onClick={()=>submitContentReport('guestbook',entry.id,'other','Chủ nhà báo cáo lời nhắn').then(()=>setSuccessMsg('Đã gửi báo cáo')).catch(e=>setError(houseErrorMessage(e)))}>Báo cáo lời nhắn</button></article>)}
+                  {guestEntries.map(entry=><article key={entry.id} className="border-t border-white/10 py-2 text-sm"><strong translate="no">{entry.name}</strong><p translate={entry.is_hidden ? undefined : 'no'}>{entry.is_hidden?'Lời nhắn đã được ẩn':entry.kind==='heart'?'♥':entry.message}</p><button type="button" className="text-xs text-rose-300" onClick={()=>submitContentReport('guestbook',entry.id,'other','Chủ nhà báo cáo lời nhắn').then(()=>setSuccessMsg('Đã gửi báo cáo')).catch(e=>setError(houseErrorMessage(e)))}>Báo cáo lời nhắn</button></article>)}
                 </details>
                 {/* Bottom Actions Bar */}
                 <div className="space-y-3 pt-4 border-t border-white/10">
@@ -1750,7 +1753,7 @@ export default function MemoryHouseStudio({
                 {currentRoom.name}
               </h2>
               {currentRoom.note ? (
-                <p className="text-sm sm:text-base font-serif italic text-slate-300 leading-relaxed max-w-xl mx-auto pt-1">
+                <p className="text-sm sm:text-base font-serif italic text-slate-300 leading-relaxed max-w-xl mx-auto pt-1" translate="no">
                   "{currentRoom.note}"
                 </p>
               ) : (
@@ -1780,13 +1783,13 @@ export default function MemoryHouseStudio({
                     <div className="aspect-square w-full rounded-xl overflow-hidden bg-slate-200">
                       <img
                         src={mem.photo_url}
-                        alt={mem.caption || `Kỷ niệm ${idx + 1}`}
+                        alt={mem.caption || `Kỷ niệm ${idx + 1}`} translate={mem.caption ? 'no' : undefined}
                         className="w-full h-full object-cover"
                         loading="lazy"
                       />
                     </div>
                     <div className="pt-1 text-center">
-                      <p className="text-sm font-serif italic font-medium leading-snug">
+                      <p className="text-sm font-serif italic font-medium leading-snug" translate={mem.caption ? 'no' : undefined}>
                         {mem.caption || 'Khoảnh khắc yêu thương'}
                       </p>
                       <p className="text-[10px] opacity-50 uppercase tracking-widest mt-1">
@@ -1952,7 +1955,7 @@ export default function MemoryHouseStudio({
                 >
                   <img
                     src={lightboxData.photoUrl}
-                    alt={lightboxData.caption || 'Ảnh kỷ niệm'}
+                    alt={lightboxData.caption || 'Ảnh kỷ niệm'} translate={lightboxData.caption ? 'no' : undefined}
                     className="max-w-full max-h-[70vh] object-contain rounded-2xl shadow-2xl border border-white/10"
                   />
                 </motion.div>
@@ -1978,7 +1981,7 @@ export default function MemoryHouseStudio({
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-serif italic text-white truncate">
+                  <p className="text-sm font-serif italic text-white truncate" translate={lightboxData.caption ? 'no' : undefined}>
                     {lightboxData.caption || 'Khoảnh khắc ngọt ngào bên nhau'}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5">
@@ -2089,17 +2092,17 @@ export default function MemoryHouseStudio({
 
                   {/* Letter Content */}
                   <div className="space-y-4 font-serif">
-                    <h3 className="text-xl sm:text-2xl font-bold text-[#35251c] text-center leading-snug">
+                    <h3 className="text-xl sm:text-2xl font-bold text-[#35251c] text-center leading-snug" translate={letter.title ? 'no' : undefined}>
                       "{letter.title || 'Gửi người thương ở tương lai'}"
                     </h3>
 
-                    <p className="text-sm sm:text-base italic leading-relaxed text-[#4a362a] whitespace-pre-wrap max-h-[50vh] overflow-y-auto px-2">
+                    <p className="text-sm sm:text-base italic leading-relaxed text-[#4a362a] whitespace-pre-wrap max-h-[50vh] overflow-y-auto px-2" translate={letter.content ? 'no' : undefined}>
                       {letter.content || 'Ngôi nhà kỷ niệm là nơi lưu giữ từng nhịp đập yêu thương. Dù thời gian trôi qua bao lâu, những khoảnh khắc ngọt ngào bên nhau vẫn luôn vẹn nguyên như ngày đầu.'}
                     </p>
 
                     <div className="pt-4 border-t border-[#e5d4be] flex items-center justify-between text-xs text-[#8c6b53] font-medium">
                       <span>{letter.date || 'Hôm nay & Mai sau'}</span>
-                      <span className="font-bold font-serif text-sm text-[#4a362a]">
+                      <span className="font-bold font-serif text-sm text-[#4a362a]" translate={letter.author ? 'no' : undefined}>
                         — {letter.author || 'Đôi Mình'}
                       </span>
                     </div>
@@ -2554,7 +2557,7 @@ export default function MemoryHouseStudio({
                         await submitContentReport('house', initialShareId || currentShareId || tagUid || 'house', reportReason, reportDetails);
                         setReportSuccess(true);
                       } catch (err) {
-                        alert(err?.message || 'Lỗi khi gửi báo cáo.');
+                        alert(tr(err?.message || 'Lỗi khi gửi báo cáo.'));
                       } finally {
                         setIsReporting(false);
                       }

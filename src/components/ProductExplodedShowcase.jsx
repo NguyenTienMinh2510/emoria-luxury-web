@@ -1,11 +1,13 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { gsap } from 'gsap/gsap-core';
 import { prepareShowcaseFrames, SHOWCASE_FRAME_COUNT, SHOWCASE_DURATION_MS } from '../services/showcaseFrames.js';
 import { ChevronDown } from 'lucide-react';
 
 // Evenly sampled frames retain the original framing and playback duration.
 const TOTAL_FRAMES = SHOWCASE_FRAME_COUNT;
-const FRAME_RATE = (TOTAL_FRAMES - 1) * 1000 / SHOWCASE_DURATION_MS;
+// A stalled tab resumes where it stopped instead of jumping through the sequence.
+gsap.ticker.lagSmoothing(100, 33);
 const SHOWCASE_LAYERS = [
   { name: 'Nắp Vòm Bạc S925 Đúc Khối', description: 'Mặt nạ bảo vệ đúc khối, khắc logo EMORIA và họa tiết mặt trời.', frame: 30 },
   { name: 'Seal Silicon Kháng Nước', description: 'Vòng đệm đàn hồi giúp khoang linh kiện kín khít, chống ẩm và mồ hôi.', frame: 48 },
@@ -20,21 +22,23 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
   const frameLoaderRef = useRef(null);
   const canvasSizeRef = useRef(null);
   const paintFrameRef = useRef(0);
-  const playbackRef = useRef(0);
+  const tweenRef = useRef(null);
   const currentFrameRef = useRef(0);
   const targetFrameRef = useRef(0);
-  const paintedIndexRef = useRef(-1);
+  const paintedPositionRef = useRef(-1);
   const preparedRef = useRef(false);
   const reducedMotionRef = useRef(false);
   const touchBoundsRef = useRef(null);
   const activeTouchRef = useRef(null);
   const visibleLayersRef = useRef(0);
-  const frameVisibleRef=useRef(false), readinessRef=useRef(false);
+  const frameVisibleRef=useRef(false), readinessRef=useRef(false), failedRef=useRef(false);
 
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasFrame,setHasFrame]=useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [visibleLayers, setVisibleLayers] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const revealed = isLoaded && hasFrame;
   const activeLayer = SHOWCASE_LAYERS[Math.max(0, visibleLayers - 1)];
 
   const drawFrame = useCallback((index) => {
@@ -49,12 +53,16 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       // Keep a valid image visible if both delivery and original copies fail.
       while (frameIndex >= 0 && !loader.ready[frameIndex]) frameIndex--;
       if (frameIndex < 0) frameIndex = loader.ready.findIndex(Boolean);
-      if (frameIndex < 0 || paintedIndexRef.current === frameIndex) return;
+      if (frameIndex < 0) return;
+      // Blend towards the next sample so motion follows the display rate, not the 36 fps source.
+      const fraction = currentFrameRef.current - frameIndex;
+      const blend = fraction > 0 && fraction < 1 && loader.ready[frameIndex + 1] ? fraction : 0;
+      if (paintedPositionRef.current === frameIndex + blend) return;
       loader.request(frameIndex);
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return;
       const img = loader.images[frameIndex];
-      paintedIndexRef.current = frameIndex;
+      paintedPositionRef.current = frameIndex + blend;
       const layerFrame = frameIndex * 119 / (TOTAL_FRAMES - 1);
       const layerCount = SHOWCASE_LAYERS.filter(layer => layerFrame >= layer.frame).length;
       if (visibleLayersRef.current !== layerCount) {
@@ -72,50 +80,78 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       const yOffset = -canvas.height * 0.035 * Math.min(1, Math.max(0, (layerFrame - 40) / 8));
       const drawY = (canvas.height - drawH) / 2 + yOffset;
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      if (blend) {
+        ctx.globalAlpha = blend;
+        ctx.drawImage(loader.images[frameIndex + 1], drawX, drawY, drawW, drawH);
+        ctx.globalAlpha = 1;
+      }
       if(!frameVisibleRef.current){frameVisibleRef.current=true;setHasFrame(true);}
-      if (layerFrame < 80) {
-        ctx.fillStyle = '#060608';
-        ctx.fillRect(drawX + drawW * 1680 / 1920, drawY + drawH * 840 / 1080,
-          drawW * 120 / 1920, drawH * 120 / 1080);
+      // Fade the visible frame edges into the black page so no video rectangle shows.
+      const left = Math.max(0, drawX), right = Math.min(canvas.width, drawX + drawW);
+      const top = Math.max(0, drawY), bottom = Math.min(canvas.height, drawY + drawH);
+      const fadeX = (right - left) * 0.12, fadeY = (bottom - top) * 0.16;
+      const width = right - left, height = bottom - top;
+      // Each strip starts at an outer edge and overlaps it by 1px to hide the resampled image border.
+      for (const [x0, y0, x1, y1, ...strip] of [
+        [0, top, 0, top + fadeY, left, top - 1, width, fadeY + 1],
+        [0, bottom, 0, bottom - fadeY, left, bottom - fadeY, width, fadeY + 1],
+        [left, 0, left + fadeX, 0, left - 1, top, fadeX + 1, height],
+        [right, 0, right - fadeX, 0, right - fadeX, top, fadeX + 1, height],
+      ]) {
+        const fade = ctx.createLinearGradient(x0, y0, x1, y1);
+        fade.addColorStop(0, '#000');
+        fade.addColorStop(1, 'transparent');
+        ctx.fillStyle = fade;
+        ctx.fillRect(...strip);
       }
     });
   }, []);
 
   const animateTo = useCallback((target) => {
-    if (targetFrameRef.current === target && playbackRef.current) return;
-    targetFrameRef.current = target;
-    cancelAnimationFrame(playbackRef.current);
-    playbackRef.current = 0;
-    if (!preparedRef.current) return;
-    if (reducedMotionRef.current) {
-      frameLoaderRef.current.request(target);
-      drawFrame(target);
-      setIsExpanded(target === TOTAL_FRAMES - 1 && frameLoaderRef.current.ready[target]);
+    const loader = frameLoaderRef.current;
+    const isPending = index => !loader.ready[index] && !loader.settled[index];
+    if (targetFrameRef.current === target && tweenRef.current) {
+      const { tween, playhead, finish } = tweenRef.current;
+      if (!tween.paused() || isPending(Math.floor(playhead.frame))) return;
+      if (playhead.frame === target) finish();
+      else tween.play();
       return;
     }
-    if (target === currentFrameRef.current) return;
+    targetFrameRef.current = target;
+    tweenRef.current?.tween.kill();
+    tweenRef.current = null;
+    if (!preparedRef.current) return;
+    if (reducedMotionRef.current) {
+      loader.request(target);
+      drawFrame(target);
+      setIsExpanded(target === TOTAL_FRAMES - 1 && loader.ready[target]);
+      return;
+    }
+    const start = currentFrameRef.current;
+    if (target === start) return;
     if (target === 0) setIsExpanded(false);
-    let previousTime;
-    const tick = (time) => {
-      // Pause elapsed time in background tabs; never jump through the sequence.
-      const elapsed = previousTime === undefined ? 1000 / 60 : Math.min(32, time - previousTime);
-      previousTime = time;
-      const direction = Math.sign(target - currentFrameRef.current);
-      const next = currentFrameRef.current + direction * elapsed * FRAME_RATE / 1000;
-      const frame = direction > 0 ? Math.min(target, next) : Math.max(target, next);
-      const loader = frameLoaderRef.current;
-      const index = Math.floor(frame);
-      loader.request(index);
-      loader.preload(direction>0?Math.max(0,index-8):Math.max(0,index-24),direction>0?Math.min(TOTAL_FRAMES,index+25):Math.min(TOTAL_FRAMES,index+9));
-      // Hold the last decoded frame during a network stall; resume without skipping time.
-      if (!loader.ready[index] && !loader.settled[index]) loader.request(index);
-      else drawFrame(frame);
-      if (currentFrameRef.current === target) {
-        playbackRef.current = 0;
-        setIsExpanded(target === TOTAL_FRAMES - 1);
-      } else playbackRef.current = requestAnimationFrame(tick);
+    const forward = target > start;
+    const playhead = { frame: start };
+    const finish = () => {
+      drawFrame(target);
+      tweenRef.current = null;
+      setIsExpanded(target === TOTAL_FRAMES - 1);
     };
-    playbackRef.current = requestAnimationFrame(tick);
+    const tween = gsap.to(playhead, {
+      frame: target,
+      duration: Math.abs(target - start) / (TOTAL_FRAMES - 1) * SHOWCASE_DURATION_MS / 1000,
+      ease: 'sine.inOut',
+      onUpdate: () => {
+        const index = Math.floor(playhead.frame);
+        loader.request(index);
+        loader.preload(Math.max(0, index - (forward ? 8 : 24)), Math.min(TOTAL_FRAMES, index + (forward ? 25 : 9)));
+        // Hold the last decoded frame during a network stall; the loader resumes the tween.
+        if (isPending(index)) tween.pause();
+        else drawFrame(playhead.frame);
+      },
+      onComplete: () => { if (!isPending(target)) finish(); },
+    });
+    tweenRef.current = { tween, playhead, finish };
   }, [drawFrame]);
 
   useEffect(() => {
@@ -125,9 +161,11 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
     frameLoaderRef.current = sequence.loader;
     sequence.loader.request(0);sequence.loader.preload(0,sequence.loader.maxCached);
     const sync = () => {
-      const { loadedCount, ready } = sequence.getSnapshot();
+      const { loadedCount, ready, failed: stopped } = sequence.getSnapshot();
       preparedRef.current = ready;
       if(readinessRef.current!==ready){readinessRef.current=ready;setIsLoaded(ready);}
+      const nowFailed = stopped || (ready && !loadedCount);
+      if (failedRef.current !== nowFailed) { failedRef.current = nowFailed; setFailed(nowFailed); }
       if (loadedCount) drawFrame(currentFrameRef.current);
       if (ready) animateTo(targetFrameRef.current);
     };
@@ -138,10 +176,11 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       unsubscribe();
       frameLoaderRef.current = null;
       cancelAnimationFrame(paintFrameRef.current);
-      cancelAnimationFrame(playbackRef.current);
-      paintFrameRef.current = playbackRef.current = 0;
+      tweenRef.current?.tween.kill();
+      tweenRef.current = null;
+      paintFrameRef.current = 0;
       currentFrameRef.current = targetFrameRef.current = 0;
-      paintedIndexRef.current = -1;
+      paintedPositionRef.current = -1;
       visibleLayersRef.current = 0;
     };
   }, [drawFrame, animateTo]);
@@ -151,15 +190,17 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.round(rect.width * dpr), height = Math.round(rect.height * dpr);
       const scale = window.innerWidth < 768 ? 1.4 : window.innerWidth < 1024 ? 1.18 : 1.28;
+      // Pixels beyond the source frame add compositing cost but no detail.
+      const sourceWidth = window.innerWidth < 768 ? 640 : 960;
+      const dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, sourceWidth / (rect.width * scale)));
+      const width = Math.round(rect.width * dpr), height = Math.round(rect.height * dpr);
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height || canvasSizeRef.current?.scale !== scale) {
         canvas.width = width;
         canvas.height = height;
         canvasSizeRef.current = { scale };
-        paintedIndexRef.current = -1;
+        paintedPositionRef.current = -1;
         drawFrame(currentFrameRef.current);
       }
     };
@@ -248,9 +289,8 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       ref={containerRef}
       className="relative min-h-[100svh] md:h-[100dvh] md:min-h-[600px] w-full bg-black text-white selection:bg-silver/20 select-none overflow-hidden flex flex-col justify-between items-center"
     >
-      {/* LUXURY ATELIER AMBIENT LIGHTING & DIAMOND PATTERN TEXTURE */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_25%,rgba(255,255,255,0.06),transparent_75%)] pointer-events-none z-0" />
-      <div className="absolute inset-0 bg-diamond-pattern opacity-20 pointer-events-none z-0" />
+      {/* Above the opaque canvas, so header and stage share one lit, textured surface */}
+      <div aria-hidden="true" className="showcase-surface" />
 
       {/* 1. TOP HERO BRAND HEADER */}
       <div className="shrink-0 w-full max-w-4xl mx-auto flex flex-col items-center text-center relative z-30 pt-9 sm:pt-10 pb-0.5 px-4">
@@ -318,17 +358,16 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
         {/* RESPONSIVE CANVAS STAGE (Đảm bảo dây chuyền nằm đúng tuyệt đối chính tâm màn hình) */}
         <div
           className="relative w-full h-full min-h-[clamp(320px,50svh,560px)] md:min-h-0 flex items-center justify-center overflow-hidden"
-          style={{
-            maskImage: 'linear-gradient(to bottom, transparent 0%, black 2%, black 98%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 2%, black 98%, transparent 100%)'
-          }}
         >
-          {!hasFrame && <img src="/assets/animation-optimized/frame-000-640.webp?v=3" alt="Kỷ vật EMORIA" className="absolute inset-0 h-full w-full object-contain" />}
+          {!revealed && <div data-showcase-skeleton aria-hidden="true" className="skeleton-block !absolute inset-x-0 mx-auto h-64 w-52 rounded-3xl md:top-[4%] md:h-[78%] md:w-[400px]" />}
           <canvas
             ref={canvasRef}
-            style={{ width: '100%', height: '100%',opacity:hasFrame?1:0 }}
-            className="absolute inset-0 w-full h-full block pointer-events-none"
+            className={`absolute inset-0 w-full h-full block pointer-events-none transition-opacity duration-700 ${revealed ? 'opacity-100' : 'opacity-0'}`}
           />
+          {failed && <button type="button" onClick={() => prepareShowcaseFrames().retry()}
+            className="absolute bottom-6 z-20 min-h-11 px-4 text-sm text-slate-200 underline underline-offset-4">
+            Chưa tải được hình ảnh. Thử lại
+          </button>}
 
           <button
             type="button"
@@ -371,7 +410,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
             <div key={start} className={`contents md:absolute md:top-1/2 md:-translate-y-1/2 md:flex md:flex-col md:gap-1.5 md:w-[27%] md:max-w-[290px] ${start === 0 ? 'md:left-3 lg:left-8' : 'md:right-3 lg:right-8'}`}>
               {SHOWCASE_LAYERS.slice(start, start === 0 ? 2 : 5).map((layer, offset) => (
                 <article key={layer.frame} hidden={start + offset >= visibleLayers}
-                  className={`shrink-0 min-w-0 w-full rounded-xl border border-white/20 bg-black/80 backdrop-blur-md pointer-events-auto ${start === 0 ? 'p-3' : 'p-2.5'}`}>
+                  className={`shrink-0 min-w-0 w-full rounded-xl border border-white/20 bg-black/90 pointer-events-auto ${start === 0 ? 'p-3' : 'p-2.5'}`}>
                   <p className="text-[10px] uppercase tracking-[.2em] text-amber-300">Tầng 0{start + offset + 1}</p>
                   <h4 className={`mt-1 font-semibold text-white ${start === 0 ? 'text-xs lg:text-sm' : 'text-[11px] lg:text-xs leading-snug'}`}>{layer.name}</h4>
                   <p className={`mt-1 text-slate-300 ${start === 0 ? 'text-[11px] leading-relaxed' : 'text-[10px] leading-snug'}`}>{layer.description}</p>

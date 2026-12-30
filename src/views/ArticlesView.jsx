@@ -226,7 +226,7 @@ export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmi
                     <div className="relative aspect-[16/10] overflow-hidden">
                       <img
                         src={article.cover_image || 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80'}
-                        alt={displayTitle}
+                        alt={displayTitle} translate="no"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/30 to-transparent" />
@@ -251,11 +251,11 @@ export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmi
                         </span>
                       </div>
 
-                      <h2 className={`font-serif text-lg sm:text-xl font-medium text-white group-hover:text-metallic transition-colors line-clamp-2 mb-3 leading-snug ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                      <h2 className={`font-serif text-lg sm:text-xl font-medium text-white group-hover:text-metallic transition-colors line-clamp-2 mb-3 leading-snug`} translate="no">
                         {displayTitle}
                       </h2>
 
-                      <p className={`text-xs sm:text-sm text-slate-300 font-light line-clamp-3 leading-relaxed mb-4 ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                      <p className={`text-xs sm:text-sm text-slate-300 font-light line-clamp-3 leading-relaxed mb-4`} translate="no">
                         {displayExcerpt}
                       </p>
                     </div>

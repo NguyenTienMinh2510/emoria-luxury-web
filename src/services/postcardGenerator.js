@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { tr } from '../i18n/translator.js';
 
 /**
  * EMORIA LUXURY - POSTCARD & SOCIAL SHARE CARD GENERATOR (Chặng D)
@@ -161,9 +162,9 @@ export async function renderPostcardCanvas({
   template = 'polaroid',
   aspectRatio = 'square',
   themeMode = 'dark',
-  houseTitle = 'Tổ Ấm Yêu Thương',
+  houseTitle = tr('Tổ Ấm Yêu Thương'),
   coupleNames = 'Minh & Thảo',
-  roomName = 'Phòng 1: Buổi Hẹn Đầu',
+  roomName = tr('Phòng 1: Buổi Hẹn Đầu'),
   caption = '',
   date = '',
   photoUrl = '',
@@ -260,7 +261,7 @@ export async function renderPostcardCanvas({
   // Couple names / House Title
   ctx.fillStyle = palette.textPrimary;
   ctx.font = 'bold 36px "Playfair Display", "Cormorant Garamond", Georgia, serif';
-  ctx.fillText(coupleNames || houseTitle || 'Kỷ Niệm Tình Yêu', width / 2, headerY + 80);
+  ctx.fillText(coupleNames || houseTitle || tr('Kỷ Niệm Tình Yêu'), width / 2, headerY + 80);
 
   // Room Name subtitle
   ctx.fillStyle = palette.goldLight;
@@ -342,7 +343,7 @@ export async function renderPostcardCanvas({
       ctx.font = 'italic 20px "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('“Nơi thời gian dừng lại cùng những dấu yêu”', photoX + photoW / 2, photoY + photoH / 2);
+      ctx.fillText(tr('“Nơi thời gian dừng lại cùng những dấu yêu”'), photoX + photoW / 2, photoY + photoH / 2);
     }
 
     // Polaroid Bottom Title / Date
@@ -350,7 +351,7 @@ export async function renderPostcardCanvas({
     ctx.font = '600 16px "Cormorant Garamond", Georgia, serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(roomName || 'Kỷ Niệm Thân Thương', photoX + 6, photoY + photoH + photoBottomArea / 2);
+    ctx.fillText(roomName || tr('Kỷ Niệm Thân Thương'), photoX + 6, photoY + photoH + photoBottomArea / 2);
 
     if (date) {
       ctx.textAlign = 'right';
@@ -417,14 +418,14 @@ export async function renderPostcardCanvas({
       ctx.font = 'italic 20px "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('“Mỗi góc nhà là một câu chuyện tình yêu”', photoX + photoW / 2, photoY + photoH / 2);
+      ctx.fillText(tr('“Mỗi góc nhà là một câu chuyện tình yêu”'), photoX + photoW / 2, photoY + photoH / 2);
     }
   }
 
   // 5. Romantic Caption
   const captionY = frameY + frameHeight + (isStory ? 45 : 30);
   const maxCaptionWidth = width - margin * 2 - 140;
-  const quoteText = caption?.trim() || '“Chúng ta không nhớ những ngày tháng, chúng ta nhớ những khoảnh khắc.”';
+  const quoteText = caption?.trim() || tr('“Chúng ta không nhớ những ngày tháng, chúng ta nhớ những khoảnh khắc.”');
 
   ctx.fillStyle = palette.textSecondary;
   ctx.font = 'italic 20px "Cormorant Garamond", Georgia, serif';
@@ -464,7 +465,7 @@ export async function renderPostcardCanvas({
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         ctx.letterSpacing = '1px';
-        ctx.fillText('QUÉT ĐỂ GHÉ THĂM NGÔI NHÀ', width / 2, qrY + qrSize + 8);
+        ctx.fillText(tr('QUÉT ĐỂ GHÉ THĂM NGÔI NHÀ'), width / 2, qrY + qrSize + 8);
         ctx.letterSpacing = '0px';
       }
     } catch {
@@ -481,10 +482,10 @@ export async function renderPostcardCanvas({
     ctx.font = 'italic 16px "Cormorant Garamond", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('✦ Bản Lưu Niệm Riêng Tư — EMORIA LUXURY ✦', width / 2, bottomY + 25);
+    ctx.fillText(tr('✦ Bản Lưu Niệm Riêng Tư — EMORIA LUXURY ✦'), width / 2, bottomY + 25);
     ctx.font = '12px "Inter", sans-serif';
     ctx.fillStyle = palette.textMuted;
-    ctx.fillText('Xuất bản ngôi nhà để mở mã QR chia sẻ cho bạn bè', width / 2, bottomY + 48);
+    ctx.fillText(tr('Xuất bản ngôi nhà để mở mã QR chia sẻ cho bạn bè'), width / 2, bottomY + 48);
     ctx.restore();
   }
 
@@ -524,8 +525,8 @@ export function downloadPostcardFile(canvas, filename = 'emoria-postcard.png') {
  */
 export async function sharePostcard({
   canvas,
-  title = 'Ngôi Nhà Kỷ Niệm - EMORIA',
-  text = 'Ghé thăm ngôi nhà kỷ niệm của chúng mình tại EMORIA nhé!',
+  title = tr('Ngôi Nhà Kỷ Niệm - EMORIA'),
+  text = tr('Ghé thăm ngôi nhà kỷ niệm của chúng mình tại EMORIA nhé!'),
   url = ''
 }) {
   const filename = `emoria-postcard-${Date.now()}.png`;

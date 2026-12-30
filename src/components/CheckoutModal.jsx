@@ -10,6 +10,7 @@ import PaymentStatus from './PaymentStatus';
 import BankAppPayment from './BankAppPayment';
 import { getMyProfile, updateMyProfile } from '../services/profileService';
 import { bankTransferMemo } from '../services/bankTransfer';
+import { tr } from '../i18n/translator.js';
 
 const BANK_BIN_NAMES = {
   '970418': 'BIDV',
@@ -300,7 +301,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, onOrderCompl
                               onClick={() => {
                                 const memo=bankTransferMemo(completedOrder.id)||completedOrder.id;
                                 navigator.clipboard.writeText(memo);
-                                alert('Đã sao chép nội dung chuyển khoản: ' + memo);
+                                alert(tr('Đã sao chép nội dung chuyển khoản:') + ' ' + memo);
                               }}
                               className="p-1 text-slate-400 hover:text-white"
                               title="Sao chép mã đơn"
@@ -324,8 +325,8 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, onOrderCompl
                 <div className="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
                   Thông tin nhận hàng
                 </div>
-                <div className="text-slate-200 font-semibold">{completedOrder.customerName} · {completedOrder.phone}</div>
-                <div className="text-slate-300">{completedOrder.address}</div>
+                <div className="text-slate-200 font-semibold" translate="no">{completedOrder.customerName} · {completedOrder.phone}</div>
+                <div className="text-slate-300" translate="no">{completedOrder.address}</div>
                 <div className="pt-2 border-t border-white/10 flex justify-between font-bold text-white text-sm">
                   <span>Tổng cộng</span>
                   <span className="text-metallic">{completedOrder.totals.formattedTotal}</span>

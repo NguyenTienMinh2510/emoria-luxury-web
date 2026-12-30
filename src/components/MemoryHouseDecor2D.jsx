@@ -11,7 +11,7 @@ export default function MemoryHouseDecor2D({item, photos = [], text = '', accent
   const heartLeaf = (x,y,size,rotation=0) => <path d="M0 12C-25-3-20-22-7-19-2-19 0-15 0-12 3-23 20-24 23-10 26 1 10 8 0 12Z" transform={`translate(${x} ${y}) rotate(${rotation}) scale(${size/24})`} fill={leaf} stroke="#809276" strokeWidth="1"/>;
   const photo = (index, x, y, width, height, outline) => {
     const memory = photos[index], interactive = Boolean(memory?.photo_url && onPhoto);
-    return <g key={index} stroke="none" pointerEvents={interactive ? 'auto' : 'none'} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? memory.caption || 'Xem ảnh trên đồ vật' : undefined} style={interactive ? {cursor:'pointer'} : undefined}
+    return <g key={index} stroke="none" pointerEvents={interactive ? 'auto' : 'none'} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? memory.caption || 'Xem ảnh trên đồ vật' : undefined} translate={memory?.caption ? 'no' : undefined} style={interactive ? {cursor:'pointer'} : undefined}
       onClick={interactive ? () => onPhoto(memory.photo_url, memory) : undefined}
       onKeyDown={interactive ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPhoto(memory.photo_url, memory); } } : undefined}>
       <defs><clipPath id={`${uid}-photo-${index}`}>{outline ? <path d={outline}/> : <rect x={x} y={y} width={width} height={height} rx="1"/>}</clipPath></defs>
@@ -24,7 +24,7 @@ export default function MemoryHouseDecor2D({item, photos = [], text = '', accent
       </g>
     </g>;
   };
-  const label = (x, y, max = 15, size = 6) => <text x={x} y={y} textAnchor="middle" fontFamily="Georgia, serif" fontSize={size} fill={accent} stroke="none">{text.slice(0,max)}</text>;
+  const label = (x, y, max = 15, size = 6) => <text translate="no" x={x} y={y} textAnchor="middle" fontFamily="Georgia, serif" fontSize={size} fill={accent} stroke="none">{text.slice(0,max)}</text>;
   let drawing;
   switch (item) {
     case 'calendar':

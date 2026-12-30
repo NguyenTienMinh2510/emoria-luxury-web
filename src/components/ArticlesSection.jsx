@@ -74,7 +74,7 @@ export default function ArticlesSection({ onSelectArticle, onNavigateToArticles,
                   <div className="relative aspect-[16/10] overflow-hidden">
                     <img
                       src={article.cover_image}
-                      alt={displayTitle}
+                      alt={displayTitle} translate="no"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/20 to-transparent" />
@@ -94,10 +94,10 @@ export default function ArticlesSection({ onSelectArticle, onNavigateToArticles,
                         ? new Date(article.published_at).toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN') 
                         : t('Mới cập nhật', 'Recently updated')}
                     </div>
-                    <h3 className={`font-serif text-lg font-medium text-white group-hover:text-metallic transition-colors line-clamp-2 mb-3 ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                    <h3 className={`font-serif text-lg font-medium text-white group-hover:text-metallic transition-colors line-clamp-2 mb-3`} translate="no">
                       {displayTitle}
                     </h3>
-                    <p className={`text-xs text-slate-300 font-light line-clamp-3 leading-relaxed ${luxury ? 'notranslate' : ''}`} translate={luxury ? 'no' : 'yes'}>
+                    <p className={`text-xs text-slate-300 font-light line-clamp-3 leading-relaxed`} translate="no">
                       {displayExcerpt}
                     </p>
                   </div>
