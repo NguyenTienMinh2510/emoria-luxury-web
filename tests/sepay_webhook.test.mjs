@@ -14,6 +14,9 @@ assert.equal((await invoke(payload,'')).statusCode,401);assert.equal((await invo
 assert.equal((await invoke(payload,`Apikey ${key}`,'GET')).statusCode,405);assert.equal(calls.length,0);
 assert.equal((await invoke({...payload,transferType:'out'})).statusCode,200);assert.equal(calls.length,0);
 assert.equal((await invoke({...payload,accountNumber:'other'})).statusCode,400);
+// BIDV personal accounts receive through a virtual account, which SePay sends as subAccount.
+assert.equal((await invoke({...payload,accountNumber:'main-account',subAccount:'123456789'})).statusCode,200);assert.equal(calls.at(-1).p_account,'123456789');
+for(const subAccount of ['other','',null,123456789])assert.equal((await invoke({...payload,accountNumber:'main-account',subAccount})).statusCode,400);
 for(const amount of [-1,0,1.5,Number.MAX_SAFE_INTEGER,'100000'])assert.equal((await invoke({...payload,transferAmount:amount})).statusCode,400);
 assert.equal((await invoke('{invalid')).statusCode,400);
 assert.equal((await invoke(payload)).statusCode,200);assert.equal(calls.at(-1).p_order_id,order);assert.equal(calls.at(-1).p_test,true);

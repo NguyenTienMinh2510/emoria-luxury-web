@@ -18,7 +18,8 @@ export default async function handler(req,res){
   if(!body||Buffer.byteLength(JSON.stringify(body))>16384)return send(400,{success:false});
   if(!Number.isSafeInteger(body.id)||body.id<=0||!Number.isSafeInteger(body.transferAmount)||body.transferAmount<=0||body.transferAmount>1e12||typeof body.content!=='string'||body.content.length>2000||typeof body.accountNumber!=='string'||!['in','out'].includes(body.transferType))return send(400,{success:false});
   if(body.transferType!=='in')return send(200,{success:true});
-  if(body.accountNumber.trim()!==account)return send(400,{success:false,error:'Account mismatch'});
+  // Transfers to a virtual account carry its number in subAccount, not accountNumber.
+  if(![body.accountNumber,body.subAccount].some(value=>typeof value==='string'&&value.trim()===account))return send(400,{success:false,error:'Account mismatch'});
   // BIDV accepts only alphanumeric notes up to 23 chars. Resolve short EMO
   // references to the full order id before calling the payment RPC.
   const refs=[...new Set([...body.content.toUpperCase().matchAll(/\bEMO[- ]?([A-F0-9]{20,32})\b/g)].map(m=>'EMO'+m[1]))];
