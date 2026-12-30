@@ -18,9 +18,11 @@ export default function ShopView({
   onAddToCart,
   onOpenNfcDemo,
   onOpenCart,
+  checking = false,
 }) {
   const { t, tBilingual, language, locale } = useLanguage();
-  const { products, settings, loading: catalogLoading, error: catalogError } = useStore();
+  const { products, settings, loading, error: catalogError } = useStore();
+  const catalogLoading = loading || checking;
   const [searchQuery, setSearchQuery] = useState('');
   useEffect(() => { setSearchQuery(initialSearch); }, [initialSearch]);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -28,7 +30,7 @@ export default function ShopView({
   const [sortBy, setSortBy] = useState('popular');
   const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'tracking'
   const [tryOnId,setTryOnId]=useState(()=>new URLSearchParams(window.location.search).get('tryon'));
-  const tryOnProduct=products.find(p=>p.id===tryOnId);
+  const tryOnProduct=!catalogLoading&&products.find(p=>p.id===tryOnId);
   
   // Order Tracking State
   const [trackingInput, setTrackingInput] = useState('');
@@ -132,7 +134,7 @@ export default function ShopView({
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{t('Duyệt Sản Phẩm ({count})', 'Boutique Collection ({count})', { count: products.length })}</span>
+              <span>{t('Duyệt Sản Phẩm ({count})', 'Boutique Collection ({count})', { count: catalogLoading ? '…' : products.length })}</span>
             </button>
 
             <button
@@ -255,7 +257,7 @@ export default function ShopView({
             {/* Results Count */}
             <div className="flex items-center justify-between mb-6 px-1">
               <p className="text-xs text-slate-400">
-                Hiển thị <span className="font-semibold text-white">{filteredProducts.length}</span> tuyệt phẩm trang sức
+                Hiển thị <span className="font-semibold text-white">{catalogLoading ? '…' : filteredProducts.length}</span> tuyệt phẩm trang sức
               </p>
               {(selectedCategory !== 'all' || searchQuery || priceFilter !== 'all') && (
                 <button
@@ -276,7 +278,10 @@ export default function ShopView({
             {catalogLoading ? (
               <div role="status" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <span className="sr-only">Đang tải sản phẩm…</span>
-                {['[--at:0s]', '[--at:.15s]', '[--at:.3s]', '[--at:.45s]'].map(at => <div key={at} className={`skeleton-block ${at} h-[440px] rounded-2xl`} />)}
+                {/* Same size as a product card: a square image plus 237px of details. */}
+                {Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className="skeleton-block rounded-2xl pb-[237px]" style={{ '--at': `${i % 4 * 0.15}s` }}><div className="aspect-square" /></div>
+                ))}
               </div>
             ) : catalogError ? <p role="alert">{catalogError}</p> : filteredProducts.length === 0 ? (
               <div className="py-20 text-center rounded-3xl bg-white/[0.02] border border-white/10">

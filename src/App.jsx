@@ -10,6 +10,10 @@ import ArticlesSection from './components/ArticlesSection';
 import HeroSection from './components/HeroSection';
 import ProductExplodedShowcase from './components/ProductExplodedShowcase';
 import PageSkeleton, { HomeSkeletonGate } from './components/PageSkeleton.jsx';
+import ShopView from './views/ShopView';
+import ArticlesView from './views/ArticlesView';
+import ArticleDetailView from './views/ArticleDetailView';
+import AboutView from './views/AboutView';
 import CollectionShowcase from './components/CollectionShowcase';
 import ProductCatalog from './components/ProductCatalog';
 import FeedbackSection from './components/FeedbackSection';
@@ -33,11 +37,7 @@ import {
 import { tr } from './i18n/translator.js';
 
 const NfcLanding = lazy(() => import('./components/NfcLanding'));
-const ShopView = lazy(() => import('./views/ShopView'));
 const MemorySpaceView = lazy(() => import('./views/MemorySpaceView'));
-const ArticlesView = lazy(() => import('./views/ArticlesView'));
-const ArticleDetailView = lazy(() => import('./views/ArticleDetailView'));
-const AboutView = lazy(() => import('./views/AboutView'));
 const AdminView = lazy(() => import('./views/AdminView'));
 const MemoryMatchStudio = lazy(() => import('./components/MemoryMatchStudio'));
 const MemoryHouseStudio = lazy(() => import('./components/MemoryHouseStudio'));
@@ -431,8 +431,10 @@ export default function App() {
   };
 
   // SYSTEM MAINTENANCE GATE CHECK
-  if(!systemReady||!routeReady)return <PageSkeleton nav home={currentView === 'home'} />;
-  const isSystemBlocked = systemConfig.isMaintenanceMode && 
+  // Public pages show their own frame meanwhile and keep only the loaded data behind skeletons.
+  const checking = !systemReady || !routeReady;
+  if(checking && !['shop','articles','article-detail','about'].includes(currentView))return <PageSkeleton nav home={currentView === 'home'} />;
+  const isSystemBlocked = !checking && systemConfig.isMaintenanceMode && 
     authSession.role === ROLES.GUEST && 
     !vipBypassed;
 
@@ -516,7 +518,7 @@ export default function App() {
       />
 
       {store.settings?.sandbox && <div className="fixed top-0 inset-x-0 z-[60] bg-amber-200 text-black text-center text-xs py-1">CỬA HÀNG THỬ NGHIỆM · Dữ liệu được lưu thật · Không thu tiền / giao hàng</div>}
-      {systemConfig.isUnavailable && <div role="status" className="relative z-[60] mt-20 border-y border-amber-200/20 bg-dark-900 px-4 py-3 text-center text-sm text-amber-100">
+      {!checking && systemConfig.isUnavailable && <div role="status" className="relative z-[60] mt-20 border-y border-amber-200/20 bg-dark-900 px-4 py-3 text-center text-sm text-amber-100">
         {systemConfig.maintenanceMessage} <button type="button" disabled={systemRetrying} className="ml-2 underline disabled:opacity-50" onClick={()=>systemRetryRef.current?.()}>{systemRetrying?'Đang kiểm tra…':'Thử kết nối lại'}</button>
       </div>}
       <AnalyticsConsent settings={store.settings} view={currentView} isAdmin={authSession.isAdmin}/>
@@ -608,6 +610,7 @@ export default function App() {
         {/* VIEW 2: DEDICATED STOREFRONT / SHOPPING INTERFACE */}
         {currentView === 'shop' && (
           <ShopView initialTracking={trackingRequest}
+            checking={checking}
             initialSearch={searchQuery}
             onSelectProduct={(id) => setSelectedProductId(id)}
             onAddToCart={handleAddToCart}
@@ -650,6 +653,7 @@ export default function App() {
         {/* VIEW 4: DEDICATED ARTICLES & BLOG MAGAZINE */}
         {currentView === 'articles' && (
           <ArticlesView
+            checking={checking}
             isAdmin={authSession.isAdmin}
             onSelectArticle={(slug) => {
               if (!navigateTo('article-detail')) return;
@@ -666,6 +670,7 @@ export default function App() {
         {/* VIEW 5: ARTICLE DETAIL & COMMUNITY COMMENTS */}
         {currentView === 'article-detail' && (
           <ArticleDetailView
+            checking={checking}
             slug={selectedArticleSlug}
             isAdmin={authSession.isAdmin}
             onBack={() => {
