@@ -20,7 +20,8 @@ export default function ArticleDetailView({
   onSelectProduct, 
   onOpenAuth,
   currentUser,
-  isAdmin = false
+  isAdmin = false,
+  checking = false
 }) {
   const { t, tBilingual, language } = useLanguage();
   const {products}=useStore();
@@ -47,6 +48,8 @@ export default function ArticleDetailView({
   };
 
   useEffect(() => {
+    // The slug in the address is only known once the route has been read.
+    if (checking) return;
     let active = true;
     const controller = new AbortController();
     setArticle(null);setComments([]);setError('');
@@ -73,7 +76,7 @@ export default function ArticleDetailView({
     if (slug) fetchDetail();
     else {setLoading(false);setError('Không có đường dẫn bài viết.');}
     return () => { active = false; controller.abort(); };
-  }, [slug,currentUser?.id,retryCount]);
+  }, [slug,currentUser?.id,retryCount,checking]);
 
   useEffect(() => {
     if (!article || window.location.hash !== '#comments') return;
@@ -160,16 +163,27 @@ export default function ArticleDetailView({
   const rootComments = comments.filter(c => !c.parent_id);
   const getReplies = (commentId) => comments.filter(c => c.parent_id === commentId);
 
+  const backButton = (
+    <button
+      onClick={onBack}
+      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-semibold tracking-wider text-slate-300 hover:text-white transition-all cursor-pointer shadow-inner"
+    >
+      <ArrowLeft className="w-4 h-4" />
+      <span>{t('Quay lại Tạp chí', 'Back to Chronicles')}</span>
+    </button>
+  );
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-dark-950 text-slate-100 pt-28 pb-20 px-4 max-w-4xl mx-auto animate-pulse">
-        <div className="h-8 bg-white/10 rounded w-1/4 mb-6" />
-        <div className="h-12 bg-white/10 rounded w-3/4 mb-4" />
-        <div className="h-64 bg-white/10 rounded-2xl mb-8" />
-        <div className="space-y-4">
-          <div className="h-4 bg-white/10 rounded w-full" />
-          <div className="h-4 bg-white/10 rounded w-5/6" />
-          <div className="h-4 bg-white/10 rounded w-4/6" />
+      <div className="min-h-screen bg-dark-950 text-slate-100 pt-24 pb-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto space-y-8">
+          <div className="flex h-11 items-center">{backButton}</div>
+          <div role="status" className="space-y-8">
+            <span className="sr-only">{t('Đang tải bài viết…', 'Loading article…')}</span>
+            <div className="skeleton-block h-[207px] rounded-2xl sm:h-[180px]" />
+            <div className="skeleton-block [--at:.15s] aspect-[16/9] rounded-2xl" />
+            <div className="skeleton-block [--at:.3s] h-96 rounded-2xl" />
+          </div>
         </div>
       </div>
     );
@@ -213,13 +227,7 @@ export default function ArticleDetailView({
         
         {/* Navigation Bar Back */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-          <button
-            onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-semibold tracking-wider text-slate-300 hover:text-white transition-all cursor-pointer shadow-inner"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('Quay lại Tạp chí', 'Back to Chronicles')}</span>
-          </button>
+          {backButton}
 
           {/* Social Action Quick Bar */}
           <div className="flex items-center gap-2">

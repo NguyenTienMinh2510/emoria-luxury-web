@@ -40,13 +40,14 @@ const DEFAULT_ARTICLES = [
   }
 ];
 
-export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmin = false }) {
+export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmin = false, checking = false }) {
   const { t, tBilingual, language } = useLanguage();
   const [page, setPage] = useState(0);
   const [savedOnly, setSavedOnly] = useState(false);
   const [error, setError] = useState('');
   const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [fetching, setLoading] = useState(true);
+  const loading = fetching || checking;
   const [selectedCategory, setSelectedCategory] = useState('Tất cả');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -125,7 +126,7 @@ export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmi
           )}
         </div>
 
-        {error && <p role="alert" className="text-red-300 mb-4">{error}</p>}
+        {error && !checking && <p role="alert" className="text-red-300 mb-4">{error}</p>}
 
         {/* Header Section */}
         <div className="text-center max-w-3xl mx-auto mb-14">
@@ -181,14 +182,11 @@ export default function ArticlesView({ onSelectArticle, onNavigateToShop, isAdmi
 
         {/* Loading State */}
         {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="rounded-2xl bg-white/5 border border-white/10 p-4 animate-pulse h-96">
-                <div className="h-48 bg-white/10 rounded-xl mb-4" />
-                <div className="h-4 bg-white/10 rounded w-1/3 mb-2" />
-                <div className="h-6 bg-white/10 rounded w-4/5 mb-3" />
-                <div className="h-4 bg-white/10 rounded w-full mb-2" />
-              </div>
+          <div role="status" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <span className="sr-only">{t('Đang tải bài viết…', 'Loading articles…')}</span>
+            {/* Same size as an article card: a 16:10 cover plus its text. */}
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="skeleton-block rounded-2xl pb-[223px] md:pb-[250px]" style={{ '--at': `${i % 3 * 0.15}s` }}><div className="aspect-[16/10]" /></div>
             ))}
           </div>
         )}

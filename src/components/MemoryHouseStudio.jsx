@@ -1026,12 +1026,11 @@ export default function MemoryHouseStudio({
   // Loading State
   if (loading) {
     return (
-      <div className="mx-auto min-h-[70vh] w-full max-w-7xl space-y-5 px-4 pt-28 pb-16" role="status">
+      <div className="w-full px-4 pt-24 pb-16 sm:pt-28" role="status">
         <span className="sr-only">Đang tải ngôi nhà</span>
-        <div className="skeleton-block h-20 rounded-3xl" />
-        <div className="flex flex-col gap-5 lg:h-[65vh] lg:flex-row">
-          <div className="skeleton-block [--at:.15s] h-[50vh] rounded-3xl lg:h-full lg:flex-[2]" />
-          <div className="skeleton-block [--at:.35s] h-64 rounded-3xl lg:h-full lg:flex-1" />
+        <div className="mx-auto max-w-5xl space-y-6">
+          <div className="skeleton-block h-[156px] rounded-2xl md:h-[66px]" />
+          <div className="skeleton-block [--at:.15s] h-[741px] rounded-2xl md:h-[812px]" />
         </div>
       </div>
     );

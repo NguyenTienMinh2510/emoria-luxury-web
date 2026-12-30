@@ -27,9 +27,18 @@ export default function PageSkeleton({ home = false, nav = false }) {
             </div>
           </>
         )}
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-          {[0.1, 0.25, 0.4, 0.55].map(at => <Panel key={at} at={at} className="h-72 rounded-3xl lg:h-[60vh]" />)}
-        </div>
+        {home ? (
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+            {[0.1, 0.25, 0.4, 0.55].map(at => <Panel key={at} at={at} className="h-72 rounded-3xl lg:h-[60vh]" />)}
+          </div>
+        ) : (
+          // Same panels as the memory page, so its own skeleton takes over without a jump.
+          <div className="mx-auto max-w-5xl space-y-5 px-1 sm:px-6">
+            <Panel className="h-20 rounded-2xl" />
+            <Panel at={0.15} className="h-[55vh] rounded-3xl" />
+            <Panel at={0.3} className="h-[40vh] rounded-3xl" />
+          </div>
+        )}
       </div>
     </div>
   );

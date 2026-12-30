@@ -405,10 +405,9 @@ export default function AuthDialog({
 
             {/* Profile Edit Form */}
             {profileLoading ? (
-              <div role="status" className="space-y-4">
+              <div role="status">
                 <span className="sr-only">Đang tải thông tin hồ sơ...</span>
-                <div className="skeleton-block h-40 rounded-2xl" />
-                <div className="skeleton-block [--at:.15s] h-24 rounded-2xl" />
+                <div className="skeleton-block h-[648px] rounded-2xl sm:h-[498px]" />
               </div>
             ) : (
               <form onSubmit={handleSaveProfile} className="space-y-4">

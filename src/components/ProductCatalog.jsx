@@ -221,7 +221,8 @@ export default function ProductCatalog({
           <div role="status" className="flex gap-5 overflow-hidden px-1 py-4 sm:gap-6">
             <span className="sr-only">Đang tải tuyệt tác trang sức…</span>
             {['[--at:0s]', '[--at:.15s]', '[--at:.3s]', '[--at:.45s]'].map(at => (
-              <div key={at} className={`skeleton-block ${at} h-[480px] w-[280px] shrink-0 rounded-3xl sm:h-[520px] sm:w-[320px] lg:w-[345px]`} />
+              // Same size as a product card: a square image plus its details.
+              <div key={at} className={`skeleton-block ${at} w-[280px] shrink-0 rounded-3xl pb-[224px] sm:w-[320px] sm:pb-[232px] lg:w-[345px]`}><div className="aspect-square" /></div>
             ))}
           </div>
         ) : catalogError ? (
