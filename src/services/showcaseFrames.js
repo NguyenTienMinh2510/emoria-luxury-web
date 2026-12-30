@@ -2,7 +2,7 @@
 const CONCURRENCY = 8;
 
 // A small request queue lets the current frame take priority over background preload.
-export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, ImageClass = Image, timeoutMs=8000, maxCached=count }) {
+export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, ImageClass = Image, timeoutMs=8000, maxCached=count, keep=()=>false, canLoad=()=>true }) {
   const images = new Array(count);
   const ready = new Array(count).fill(false);
   const settled = new Array(count).fill(false);
@@ -12,8 +12,8 @@ export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, Im
   let active = true, running = 0, focus = 0;
   const trim = () => {
     const cached=ready.flatMap((value,index)=>value?[index]:[]);
-    cached.sort((a,b)=>Math.abs(b-focus)-Math.abs(a-focus));
-    for(const index of cached.slice(0,Math.max(0,cached.length-maxCached))){
+    const evictable=cached.filter(index=>!keep(index)).sort((a,b)=>Math.abs(b-focus)-Math.abs(a-focus));
+    for(const index of evictable.slice(0,Math.max(0,cached.length-maxCached))){
       images[index]?.removeAttribute('src');images[index]=undefined;
       ready[index]=false;settled[index]=false;started.delete(index);
     }
@@ -74,7 +74,7 @@ export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, Im
     request(index) {
       if (!active || index < 0 || index >= count) return;
       focus=index;
-      if(started.has(index))return;
+      if(started.has(index)||!canLoad(index))return;
       const queued = pending.indexOf(index);
       if (queued >= 0) pending.splice(queued, 1);
       pending.unshift(index);
@@ -83,7 +83,7 @@ export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, Im
     preload(start = 0, end = count) {
       if (!active) return;
       for (let index = Math.max(0, start); index < Math.min(count, end); index++) {
-        if (!started.has(index) && !pending.includes(index)) pending.push(index);
+        if (!started.has(index) && canLoad(index) && !pending.includes(index)) pending.push(index);
       }
       pump();
     },
@@ -113,57 +113,53 @@ export function loadShowcaseFrames({ count, getPath, getFallbackPath, onLoad, Im
 export const SHOWCASE_FRAME_COUNT = 150;
 export const SHOWCASE_DURATION_MS = 299 / 72 * 1000;
 
-export function getShowcasePreloadCount(loadedCount, elapsedMs) {
-  // Reserve 30% of measured throughput and 12 frames for network/decode variation.
-  const rate = loadedCount * 1000 / Math.max(1, elapsedMs) * 0.7;
-  return Math.min(SHOWCASE_FRAME_COUNT, Math.max(30,
-    Math.ceil(SHOWCASE_FRAME_COUNT - rate * SHOWCASE_DURATION_MS / 1000 + 12)));
-}
+// Every fourth frame loads first and stays decoded. Blending between these anchors plays the
+// whole sequence at once, while the frames in between arrive in the background.
+export const ANCHOR_STEP = 4;
+export const showcaseAnchor = index => index === SHOWCASE_FRAME_COUNT - 1 ? index : index - index % ANCHOR_STEP;
+const FRAMES = Array.from({length: SHOWCASE_FRAME_COUNT}, (_, index) => index);
+const ANCHORS = FRAMES.filter(index => showcaseAnchor(index) === index);
+// Halve the largest gaps before filling the rest.
+const IN_BETWEENS = [...FRAMES.filter(index => index % ANCHOR_STEP === 2), ...FRAMES.filter(index => index % 2 && !ANCHORS.includes(index))];
+
 let showcaseSequence;
 
 // One decoded sequence per visit, shared by the entry screen and home page.
 export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}={}) {
   if (showcaseSequence) return showcaseSequence;
   const listeners = new Set();
-  let loadedCount = 0, bufferedCount = 0, ready = false, bypassed=false, disposed=false, nextDownload=0, downloaded=0, deadline, idleTimer;
+  let loadedCount = 0, ready = false, bypassed=false, disposed=false, nextDownload=0, deadline, idleTimer;
   const everLoaded=new Set();
-  const startedAt = performance.now();
-  let snapshot = { loadedCount: 0, bufferedCount: 0, preloadCount: SHOWCASE_FRAME_COUNT, ready: false, failed: false };
+  const downloaded=new Set(ANCHORS);
+  let snapshot = { loadedCount: 0, ready: false, failed: false };
   const publish = () => {
-    while (loader.ready[bufferedCount]) bufferedCount++;
-    const available = bufferedCount + downloaded;
-    const preloadCount = getShowcasePreloadCount(available, performance.now() - startedAt);
-    ready ||= available >= preloadCount || bypassed;
+    ready ||= ANCHORS.every(index => loader.ready[index]) || bypassed;
     if(ready)clearTimeout(deadline);
-    snapshot = { loadedCount, bufferedCount, preloadCount, ready,
-      bypassed,failed: !ready && loader.settled.slice(0,preloadCount).some((settled,index)=>settled&&!loader.ready[index]) };
+    snapshot = { loadedCount, ready, bypassed,
+      failed: !ready && ANCHORS.some(index => loader.settled[index] && !loader.ready[index]) };
     listeners.forEach(listener => listener());
   };
-  // Only a window of frames stays decoded, but every file goes to the HTTP cache so playback never waits for the network.
+  // In-between files go to the HTTP cache first, so decoding one during playback never waits for the network.
   const download = async () => {
-    while (!disposed && nextDownload < SHOWCASE_FRAME_COUNT) {
-      const index = nextDownload++;
+    while (!disposed && nextDownload < IN_BETWEENS.length) {
+      const index = IN_BETWEENS[nextDownload++];
       try { await (await fetch(getPath(index), {priority:'low'})).arrayBuffer(); } catch { /* the loader retries with its fallback */ }
-      if (disposed) return;
-      downloaded++;
-      if (!ready) publish();
+      downloaded.add(index);
     }
   };
   const mobile = window.innerWidth < 768;
-  const getPath = index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}${mobile ? '-640' : ''}.webp?v=3`;
+  const framePath = index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}`;
+  const getPath = index => `${framePath(index)}${mobile ? '-640' : ''}.avif?v=1`;
   const loader = loadShowcaseFrames({
     count: SHOWCASE_FRAME_COUNT,
-    maxCached:mobile?48:60,timeoutMs:imageTimeoutMs,
+    maxCached:72,keep:index=>ANCHORS.includes(index),canLoad:index=>downloaded.has(index),timeoutMs:imageTimeoutMs,
     getPath,
-    // A second optimized size avoids decoding 1080p originals after delivery failures.
-    getFallbackPath: index => `/assets/animation-optimized/frame-${String(Math.round(index * 299 / (SHOWCASE_FRAME_COUNT - 1))).padStart(3, '0')}${mobile ? '' : '-640'}.webp?v=3`,
+    // Also serves browsers without AVIF.
+    getFallbackPath: index => `${framePath(index)}-640.webp?v=3`,
     onLoad: (index, loaded) => {
       if (loaded && !everLoaded.has(index)){everLoaded.add(index);loadedCount++;}
       publish();
-      if (!nextDownload && loadedCount >= loader.maxCached) {
-        nextDownload = loader.maxCached;
-        for (let i = 0; i < CONCURRENCY; i++) download();
-      }
+      if (!nextDownload && ANCHORS.every(anchor => loader.settled[anchor])) for (let i = 0; i < CONCURRENCY; i++) download();
     },
   });
   showcaseSequence = {
@@ -175,13 +171,13 @@ export function prepareShowcaseFrames({entryTimeoutMs=12000,imageTimeoutMs=8000}
     },
     bypass() {bypassed=true;publish();},
     retry() {
-      const failed=Array.from({length:Math.min(30,loader.maxCached)},(_,index)=>index).filter(index=>!loader.ready[index]);
+      const failed=ANCHORS.filter(index=>!loader.ready[index]);
       failed.forEach(index => loader.retry(index));
       publish();
     },
     dispose(){disposed=true;clearTimeout(deadline);clearTimeout(idleTimer);loader.dispose();listeners.clear();if(showcaseSequence?.loader===loader)showcaseSequence=undefined;},
   };
   deadline=setTimeout(()=>{bypassed=true;publish();},entryTimeoutMs);deadline?.unref?.();
-  loader.preload(0,loader.maxCached);
+  ANCHORS.forEach(index => loader.preload(index, index + 1));
   return showcaseSequence;
 }

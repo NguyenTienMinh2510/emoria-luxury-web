@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { gsap } from 'gsap/gsap-core';
-import { prepareShowcaseFrames, SHOWCASE_FRAME_COUNT, SHOWCASE_DURATION_MS } from '../services/showcaseFrames.js';
+import { prepareShowcaseFrames, showcaseAnchor, ANCHOR_STEP, SHOWCASE_FRAME_COUNT, SHOWCASE_DURATION_MS } from '../services/showcaseFrames.js';
 import { ChevronDown } from 'lucide-react';
 
 // Evenly sampled frames retain the original framing and playback duration.
@@ -25,7 +25,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
   const tweenRef = useRef(null);
   const currentFrameRef = useRef(0);
   const targetFrameRef = useRef(0);
-  const paintedPositionRef = useRef(-1);
+  const paintedPositionRef = useRef(null);
   const preparedRef = useRef(false);
   const reducedMotionRef = useRef(false);
   const touchBoundsRef = useRef(null);
@@ -55,14 +55,18 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       if (frameIndex < 0) frameIndex = loader.ready.findIndex(Boolean);
       if (frameIndex < 0) return;
       // Blend towards the next sample so motion follows the display rate, not the 36 fps source.
-      const fraction = currentFrameRef.current - frameIndex;
-      const blend = fraction > 0 && fraction < 1 && loader.ready[frameIndex + 1] ? fraction : 0;
-      if (paintedPositionRef.current === frameIndex + blend) return;
+      // Until the in-between frames arrive, the next sample is the next anchor.
+      let nextIndex = Math.floor(currentFrameRef.current) + 1;
+      while (nextIndex < TOTAL_FRAMES && !loader.ready[nextIndex] && showcaseAnchor(nextIndex) !== nextIndex) nextIndex++;
+      const fraction = (currentFrameRef.current - frameIndex) / (nextIndex - frameIndex);
+      const blend = fraction > 0 && fraction < 1 && loader.ready[nextIndex] && nextIndex - frameIndex <= ANCHOR_STEP ? fraction : 0;
+      const position = `${frameIndex}/${nextIndex}/${blend}`;
+      if (paintedPositionRef.current === position) return;
       loader.request(frameIndex);
       const ctx = canvas.getContext('2d', { alpha: false });
       if (!ctx) return;
       const img = loader.images[frameIndex];
-      paintedPositionRef.current = frameIndex + blend;
+      paintedPositionRef.current = position;
       const layerFrame = frameIndex * 119 / (TOTAL_FRAMES - 1);
       const layerCount = SHOWCASE_LAYERS.filter(layer => layerFrame >= layer.frame).length;
       if (visibleLayersRef.current !== layerCount) {
@@ -82,7 +86,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
       if (blend) {
         ctx.globalAlpha = blend;
-        ctx.drawImage(loader.images[frameIndex + 1], drawX, drawY, drawW, drawH);
+        ctx.drawImage(loader.images[nextIndex], drawX, drawY, drawW, drawH);
         ctx.globalAlpha = 1;
       }
       if(!frameVisibleRef.current){frameVisibleRef.current=true;setHasFrame(true);}
@@ -109,7 +113,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
 
   const animateTo = useCallback((target) => {
     const loader = frameLoaderRef.current;
-    const isPending = index => !loader.ready[index] && !loader.settled[index];
+    const isPending = index => !loader.settled[showcaseAnchor(index)];
     if (targetFrameRef.current === target && tweenRef.current) {
       const { tween, playhead, finish } = tweenRef.current;
       if (!tween.paused() || isPending(Math.floor(playhead.frame))) return;
@@ -159,7 +163,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
     reducedMotionRef.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     const sequence = prepareShowcaseFrames();
     frameLoaderRef.current = sequence.loader;
-    sequence.loader.request(0);sequence.loader.preload(0,sequence.loader.maxCached);
+    sequence.loader.request(0);
     const sync = () => {
       const { loadedCount, ready, failed: stopped } = sequence.getSnapshot();
       preparedRef.current = ready;
@@ -180,7 +184,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
       tweenRef.current = null;
       paintFrameRef.current = 0;
       currentFrameRef.current = targetFrameRef.current = 0;
-      paintedPositionRef.current = -1;
+      paintedPositionRef.current = null;
       visibleLayersRef.current = 0;
     };
   }, [drawFrame, animateTo]);
@@ -200,7 +204,7 @@ export default function ProductExplodedShowcase({ currentUser, onOpenAuth }) {
         canvas.width = width;
         canvas.height = height;
         canvasSizeRef.current = { scale };
-        paintedPositionRef.current = -1;
+        paintedPositionRef.current = null;
         drawFrame(currentFrameRef.current);
       }
     };
