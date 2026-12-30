@@ -36,6 +36,38 @@
   background: #3f3f46;
 }
 
+/* Loading panels: a fast light band crosses, and each panel swells as the band reaches it (--at).
+   Only transforms move, so it stays off the main thread. */
+.skeleton-block {
+  position: relative;
+  overflow: hidden;
+  background: rgb(226 232 240 / .07);
+  animation: skeleton-swell 1.6s ease-in-out var(--at, 0s) infinite;
+}
+.skeleton-block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / .18) 50%, transparent 75%);
+  animation: skeleton-sweep 1.6s ease-in-out var(--at, 0s) infinite;
+}
+@keyframes skeleton-sweep {
+  40%, 100% { transform: translateX(100%); }
+}
+@keyframes skeleton-swell {
+  0%, 45%, 100% { transform: scale(1); }
+  20% { transform: scale(1.02); }
+}
+
+/* Loaded content cross-fades with the skeleton above it. */
+.page-fade-in { animation: page-fade .8s ease-out; }
+.page-fade-out { animation: page-fade .8s ease-out reverse forwards; }
+@keyframes page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Diamond Pattern Background with Responsive Size */
 .bg-diamond-pattern {
   background-image: 
@@ -52,6 +84,26 @@
     background-size: 40px 40px;
     background-position: 0 0, 0 20px, 20px -20px, -20px 0px;
   }
+}
+
+/* Ambient light and diamond texture in one layer: two stacked layers slowed canvas playback. */
+.showcase-surface {
+  --tile: 20px;
+  --tint: rgb(255 255 255 / .006);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 25%, rgb(255 255 255 / .06), transparent 75%),
+    linear-gradient(45deg, var(--tint) 25%, transparent 25%) 0 0 / var(--tile) var(--tile),
+    linear-gradient(-45deg, var(--tint) 25%, transparent 25%) 0 calc(var(--tile) / 2) / var(--tile) var(--tile),
+    linear-gradient(45deg, transparent 75%, var(--tint) 75%) calc(var(--tile) / 2) calc(var(--tile) / -2) / var(--tile) var(--tile),
+    linear-gradient(-45deg, transparent 75%, var(--tint) 75%) calc(var(--tile) / -2) 0 / var(--tile) var(--tile);
+}
+@media (min-width: 768px) {
+  .showcase-surface { --tile: 40px; }
 }
 
 /* Mobile Safe Background Helpers */

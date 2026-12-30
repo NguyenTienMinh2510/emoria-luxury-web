@@ -1020,16 +1020,13 @@ export default function MemoryHouseStudio({
   // Loading State
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 pt-28 text-center" role="status">
-        <motion.div
-          animate={{ scale: [1, 1.1, 1], rotate: [0, 4, -4, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4 text-amber-400"
-        >
-          <Home className="w-8 h-8" />
-        </motion.div>
-        <p className="text-slate-300 font-medium">Đang chuẩn bị không gian Ngôi Nhà Kỷ Niệm...</p>
+      <div className="mx-auto min-h-[70vh] w-full max-w-7xl space-y-5 px-4 pt-28 pb-16" role="status">
         <span className="sr-only">Đang tải ngôi nhà</span>
+        <div className="skeleton-block h-20 rounded-3xl" />
+        <div className="flex flex-col gap-5 lg:h-[65vh] lg:flex-row">
+          <div className="skeleton-block [--at:.15s] h-[50vh] rounded-3xl lg:h-full lg:flex-[2]" />
+          <div className="skeleton-block [--at:.35s] h-64 rounded-3xl lg:h-full lg:flex-1" />
+        </div>
       </div>
     );
   }

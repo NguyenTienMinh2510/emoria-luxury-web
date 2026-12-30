@@ -65,7 +65,12 @@ export default function CustomerOrders({ onNavigateToMemory, onClose }) {
         </button>
       </div>
 
-      {loading && <p role="status" className="text-sm text-slate-400">Đang tải đơn hàng…</p>}
+      {loading && (
+        <div role="status" className="space-y-3">
+          <span className="sr-only">Đang tải đơn hàng…</span>
+          {['[--at:0s]', '[--at:.12s]', '[--at:.24s]'].map(at => <div key={at} className={`skeleton-block ${at} h-20 rounded-xl`} />)}
+        </div>
+      )}
       {error && <p role="alert" className="text-sm text-red-300 bg-red-500/10 p-3 rounded-xl border border-red-500/20">{error}</p>}
       {!loading && !orders.length && (
         <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 text-center space-y-3">

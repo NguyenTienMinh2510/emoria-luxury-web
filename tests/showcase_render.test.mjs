@@ -8,7 +8,7 @@ const { outputFiles } = await build({
   entryPoints: ['src/components/ProductExplodedShowcase.jsx'], bundle: true,
   write: false, platform: 'node', format: 'esm', logLevel: 'silent',
   plugins: [{ name: 'controlled-ui', setup(builder) {
-    builder.onResolve({ filter: /^(react|framer-motion|lucide-react)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
+    builder.onResolve({ filter: /^(react|framer-motion|lucide-react|gsap\/gsap-core)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
     builder.onLoad({ filter: /.*/, namespace: 'fixture' }, ({ path }) => ({ contents: path === 'react' ? `
       const f = globalThis.showcaseFixture;
       export const useRef = value => ({current:value});
@@ -16,6 +16,17 @@ const { outputFiles } = await build({
       export const useEffect = effect => f.effects.push(effect);
       export const useCallback = fn => fn;
       export default {createElement(type,props,...children){if(props?.ref)props.ref.current=f.elements[type];return {type,props,children};}};
+    ` : path === 'gsap/gsap-core' ? `
+      // Minimal tween on the fixture's screen ticks: eased, pausable, one update per tick.
+      export const gsap={ticker:{lagSmoothing(){}},to(target,{frame,duration,onUpdate,onComplete}){
+        const from=target.frame;let elapsed=0,raf=0,paused=false;
+        const tick=()=>{raf=0;elapsed=Math.min(duration,elapsed+1/60);const p=elapsed/duration;
+          target.frame=p===1?frame:from+(frame-from)*(1-Math.cos(Math.PI*p))/2;onUpdate();
+          if(p===1)onComplete();else if(!paused)raf=requestAnimationFrame(tick);};
+        raf=requestAnimationFrame(tick);
+        const stop=()=>{cancelAnimationFrame(raf);raf=0;paused=true;};
+        return {pause:stop,kill:stop,paused:()=>paused,play(){paused=false;raf ||= requestAnimationFrame(tick);}};
+      }};
     ` : path === 'framer-motion' ? 'export const motion={div:"div",button:"button"};export const AnimatePresence="presence";' :
       'export const Sparkles=0,ShieldCheck=0,Cpu=0,Layers=0,Disc=0,ChevronDown=0,Smartphone=0,FastForward=0,Lock=0,Unlock=0,X=0;' }));
   } }],
@@ -26,7 +37,7 @@ let nextRaf = 1, layoutReads = 0, rect = { width: 800, height: 500 }, resized, n
 let hotspotRect = { left:100,right:300,top:100,bottom:400 };
 const draws = [];
 const canvas = { width: 300, height: 150, getBoundingClientRect: () => {layoutReads++;return rect;},
-  getContext: () => ({ fillRect() {}, drawImage: (image,...geometry) => draws.push({url:image.url,geometry}) }) };
+  getContext: () => ({ fillRect() {}, createLinearGradient: () => ({ addColorStop() {} }), drawImage: (image,...geometry) => draws.push({url:image.url,geometry}) }) };
 fixture.elements = { section: {offsetTop:0,offsetHeight:900}, canvas };
 class ImageFixture {
   static created = [];
@@ -49,7 +60,7 @@ Object.assign(globalThis, {
 });
 const flush = () => {now+=1000/60;const callbacks=[...raf.values()];raf.clear();callbacks.forEach(fn=>fn(now));};
 const finishPending = async () => {for(const image of ImageFixture.created)if(image.onload)await image.finish();};
-const runToEnd = async () => {let ticks=0;for(;ticks<650&&raf.size;ticks++){flush();await finishPending();}assert.equal(raf.size,0,'Playback stops at its endpoint');return ticks;};
+const runToEnd = async () => {await finishPending();let ticks=0;for(;ticks<650&&raf.size;ticks++){flush();await finishPending();}assert.equal(raf.size,0,'Playback stops at its endpoint');return ticks;};
 const find = (node,predicate) => {
   if (!node || typeof node!=='object') return;
   if (predicate(node)) return node;
@@ -95,7 +106,7 @@ try {
   assert.ok(stalledFrame<=58,'Playback stops at its decoded buffer rather than skipping unloaded images');
   for(let i=0;i<60;i++)flush();
   assert.equal(lastFrame(),stalledFrame,'A stalled network holds the visible image');
-  assert.ok(raf.size>0,'The held pointer remains active while waiting for a frame');
+  assert.equal(raf.size,0,'A stalled tween pauses instead of burning screen ticks');
   for(let i=30;i<ImageFixture.created.length;i++)await ImageFixture.created[i].finish();
   assert.equal(ImageFixture.created.length,60,'Initial desktop prefetch is bounded to its decoded window');
   const beforeWrites=fixture.writes.length;
@@ -105,7 +116,7 @@ try {
   assert.ok(fixture.writes.length-beforeWrites<=6,'Animation updates React only for five layer boundaries and the endpoint');
   assert.ok(fixture.writes.some(([index,value])=>index===3&&value===5),'All five cards appear at the expanded frame');
   assert.equal(layoutReads,1,'Playback never measures layout');
-  assert.equal(draws.at(-1).geometry[0],(1600-1600*1.28)/2,'The original contain scale and center are retained');
+  assert.equal(draws.at(-1).geometry[0],(800-800*1.28)/2,'The original contain scale and center are retained');
   hotspot.onPointerLeave(event());await runToEnd();
   assert.ok(draws.at(-1).url.includes('frame-000.webp'),'Leaving the image plays back to the closed frame');
   assert.equal(fixture.writes.filter(([index])=>index===3).at(-1)[1],0,'Closing also hides every layer card');
@@ -155,6 +166,11 @@ try {
   hotspot.onPointerMove(event('pen',{clientY:500}));await runToEnd();assert.equal(lastFrame(),0);
   hotspot.onPointerMove(event('pen'));await runToEnd();assert.equal(lastFrame(),299,'Pen movement back into the image still opens');
   hotspot.onPointerUp(event('pen'));await runToEnd();assert.equal(lastFrame(),0,'Pen release still closes');
+  hotspot.onFocus(focusEvent());
+  for(let i=0;i<650;i++){flush();for(const image of ImageFixture.created)if(image.onload&&!image.url.includes('frame-299'))await image.finish();}
+  assert.equal(raf.size,0);assert.ok(lastFrame()<299,'A missing last frame holds the previous image');
+  await finishPending();flush();assert.equal(lastFrame(),299,'The last frame is drawn when it arrives after the tween reached its end');
+  hotspot.onBlur();await runToEnd();
   for(const stop of [()=>listeners.get('scroll')(),()=>listeners.get('blur')(),()=>hotspot.onPointerCancel(event()),()=>hotspot.onBlur(),()=>hotspot.onKeyDown({key:'Escape'})]) {
     hotspot.onFocus(focusEvent());for(let i=0;i<30;i++)flush();stop();await runToEnd();
     assert.ok(draws.at(-1).url.includes('frame-000.webp'),'Scroll, lost focus, cancellation and Escape collapse');
@@ -171,7 +187,7 @@ try {
   hotspot.onKeyDown({key:'Enter',preventDefault(){}});await runToEnd();
   assert.ok(draws.at(-1).url.includes('frame-299.webp'),'Enter replays after Escape');
   rect={width:400,height:350};resized();flush();
-  assert.equal(canvas.width,800);assert.equal(canvas.height,700);
+  assert.equal(canvas.width,750);assert.equal(canvas.height,656,'Canvas resolution is capped at the source frame, below device resolution');
   hotspot.onTouchStart(touchEvent([primary]));flush();cleanups.forEach(fn=>fn());
   assert.equal(raf.size,0);assert.equal(listeners.size,0);assert.equal(listenerOptions.size,0);assert.equal(documentListeners.size,0);
   const preparedImages=ImageFixture.created.length;
@@ -205,8 +221,9 @@ try {
   assert.equal(ImageFixture.created.length,48,'Terminal failures finish only the bounded mobile window');
   assert.equal(draws.length,beforeMissing);
   assert.ok(!fixture.writes.some(([index,value])=>index===0&&value),'Missing images never enable playback');
+  assert.deepEqual(fixture.writes.filter(([index])=>index===4),[[4,true]],'Missing images replace the endless skeleton wait with one retry offer');
   missingCleanups.forEach(fn=>fn());
-  console.log('PASS showcase: five restored layer cards, 150 samples, buffered playback and stall/resume, original framing, held touch through native scroll, finger isolation, live bounds, keyboard, reduced motion and cleanup.');
+  console.log('PASS showcase: skeleton failure retry, late last frame, five restored layer cards, 150 samples, buffered playback and stall/resume, original framing, held touch through native scroll, finger isolation, live bounds, keyboard, reduced motion and cleanup.');
 } finally {
   for(const name of ['showcaseFixture','Image','window','document','ResizeObserver','requestAnimationFrame','cancelAnimationFrame']) delete globalThis[name];
 }

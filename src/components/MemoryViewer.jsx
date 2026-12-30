@@ -196,13 +196,12 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/90 backdrop-blur-2xl">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-12 h-12 border-3 border-slate-200 border-t-transparent rounded-full animate-spin shadow-silver-glow" />
-          <div className="space-y-1">
-            <h3 className="font-serif text-lg font-bold text-metallic">Đang Giải Mã Chip NFC S925</h3>
-            <p className="text-xs text-slate-400">Đang đồng bộ hóa Memory Space từ Supabase...</p>
-          </div>
+      <div role="status" className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-dark-950/90 backdrop-blur-2xl">
+        <span className="sr-only">Đang mở kỷ niệm của bạn…</span>
+        <div className="flex h-[85svh] w-full max-w-4xl flex-col gap-4 rounded-3xl glass-panel border border-white/20 bg-dark-900/95 p-5 sm:gap-5 sm:p-8 md:p-10">
+          <div className="skeleton-block h-14 shrink-0 rounded-2xl" />
+          <div className="skeleton-block [--at:.15s] min-h-0 flex-[3] rounded-3xl" />
+          <div className="skeleton-block [--at:.3s] min-h-0 flex-[2] rounded-3xl" />
         </div>
       </div>
     );
@@ -364,7 +363,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 <div>
                   <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-slate-300" />
-                    Bộ Sưu Tập Ảnh &amp; Video (Supabase Storage)
+                    Bộ Sưu Tập Ảnh &amp; Video
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Chỉnh sửa album và tải tệp an toàn trong Memory Space.
@@ -459,7 +458,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang lưu vào Supabase...</span>
+                    <span>Đang lưu kỷ niệm...</span>
                   </>
                 ) : (
                   <>
@@ -480,7 +479,7 @@ export default function MemoryViewer({ tagUid: propTag, token: propToken, onClos
                 className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Kỷ niệm đã được cập nhật thành công lên Supabase Cloud!</span>
+                <span>Kỷ niệm đã được cập nhật thành công!</span>
               </motion.div>
             )}
 

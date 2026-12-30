@@ -349,9 +349,13 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
   );
   if (loading) {
     return (
-      <div className="w-full min-h-screen bg-dark-950 flex flex-col items-center justify-center text-slate-300 gap-3">
-        <Sparkles className="w-8 h-8 animate-spin text-white" />
-        <p className="font-serif text-sm uppercase tracking-widest">{t("Đang mở kỷ niệm của bạn…","Opening your memory…")}</p>
+      <div role="status" className="min-h-screen w-full bg-dark-950 pt-24 pb-24">
+        <span className="sr-only">{t("Đang mở kỷ niệm của bạn…","Opening your memory…")}</span>
+        <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
+          <div className="skeleton-block h-20 rounded-2xl" />
+          <div className="skeleton-block [--at:.15s] h-[55vh] rounded-3xl" />
+          <div className="skeleton-block [--at:.3s] h-[40vh] rounded-3xl" />
+        </div>
       </div>
     );
   }
@@ -913,7 +917,7 @@ export default function MemorySpaceView({ initialTag = 'emoria-lumen', onNavigat
 
             {/* Content Logic: Owner vs Recipient/Guest */}
             {houseLoading ? (
-              <div role="status" className="py-12 text-center text-sm text-slate-300">{t('Đang mở Ngôi Nhà Kỷ Niệm…', 'Opening the Memory House…')}</div>
+              <div role="status"><span className="sr-only">{t('Đang mở Ngôi Nhà Kỷ Niệm…', 'Opening the Memory House…')}</span><div className="skeleton-block h-72 rounded-3xl" /></div>
             ) : (!houseData || (!memoryData.is_owner && !houseData.is_published_snapshot)) ? (
               /* EMPTY STATE CHO GUEST HOẶC KHI CHƯA PUBLISH */
               <div className="py-12 border border-dashed border-white/15 rounded-3xl text-center space-y-3 bg-black/20 relative z-10">

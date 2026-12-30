@@ -8,6 +8,8 @@
     {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},
     {"key":"Content-Security-Policy","value":"object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"},
     {"key":"Permissions-Policy","value":"camera=(self), accelerometer=(self), gyroscope=(self), microphone=(), geolocation=(), payment=(), usb=()"}
+  ]},{"source":"/assets/animation-optimized/(.*)","headers":[
+    {"key":"Cache-Control","value":"public, max-age=31536000, immutable"}
   ]}],
   "redirects": [
     { "source": "/", "has": [{"type":"query","key":"view","value":"memory-(house|match)"}], "destination": "/share", "permanent": false },

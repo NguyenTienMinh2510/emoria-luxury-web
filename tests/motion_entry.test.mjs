@@ -3,12 +3,15 @@ import fs from 'node:fs';
 import {build} from 'esbuild';
 
 const {outputFiles}=await build({
-  stdin:{contents:`export {default as Gate} from './src/components/MotionEntryGate.jsx';
+  stdin:{contents:`export {default as Skeleton,HomeSkeletonGate as Gate} from './src/components/PageSkeleton.jsx';
     export {prepareShowcaseFrames,getShowcasePreloadCount,SHOWCASE_DURATION_MS} from './src/services/showcaseFrames.js';`,resolveDir:process.cwd()},
   bundle:true,write:false,platform:'node',format:'esm',logLevel:'silent',
   plugins:[{name:'controlled-gate',setup(builder){
     builder.onResolve({filter:/^react$/},()=>({path:'react',namespace:'fixture'}));
     builder.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`
+      export const useEffect=effect=>effect();
+      export const useState=init=>[typeof init==='function'?init():init,()=>{}];
+      export const useRef=current=>globalThis.gateRef||{current};
       export const useSyncExternalStore=(subscribe,getSnapshot)=>getSnapshot();
       export default {createElement(type,props,...children){return {type,props,children};}};
     `}));
@@ -24,12 +27,11 @@ class GateImage {
   removeAttribute(){this.cancelled=true;}
 }
 const original=Object.fromEntries(['window','Image','performance'].map(key=>[key,globalThis[key]]));
-const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?(node.children||[]).map(text).join(''):String(node??'');
-const find=(node,type)=>node?.type===type?node:(node?.children||[]).map(child=>find(child,type)).find(Boolean);
+const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?(node.children||[]).map(text).join(''):typeof node==='boolean'?'':String(node??'');
 let now=0;
 Object.assign(globalThis,{window:{innerWidth:390},Image:GateImage,performance:{now:()=>now}});
 try {
-  const {Gate,prepareShowcaseFrames,getShowcasePreloadCount,SHOWCASE_DURATION_MS}=await import(moduleUrl);
+  const {Gate,Skeleton,prepareShowcaseFrames,getShowcasePreloadCount,SHOWCASE_DURATION_MS}=await import(moduleUrl);
   for(const rate of [5,10,20,40,80]) {
     const preload=getShowcasePreloadCount(30,30/rate*1000);
     assert.ok(preload>=30&&preload<=150);
@@ -38,16 +40,12 @@ try {
   assert.ok(getShowcasePreloadCount(30,6000)>getShowcasePreloadCount(30,1000),'Slower decoding/network delivery requires more initial frames');
   assert.ok(Math.abs(SHOWCASE_DURATION_MS-4152.78)<0.01);
 
-  const nfcWaiting=Gate({pending:true,waitForFrames:false});
-  assert.equal(nfcWaiting.type,'main');
+  const nfcWaiting=Skeleton({nav:true});
+  assert.equal(text(nfcWaiting),'Đang tải trang','The skeleton has no visible entry copy, only a screen-reader status');
   assert.equal(GateImage.created.length,0,'NFC/system preparation starts no homepage frame requests');
-  assert.equal(find(nfcWaiting,'progress').props.value,undefined,'System preparation has an honest indeterminate indicator');
-  const waiting=Gate({children:'WEBSITE'});
-  assert.equal(waiting.props['aria-busy'],true);
-  assert.ok(text(waiting).includes('Đang chuẩn bị không gian trải nghiệm'));
-  assert.ok(!/chuyển động|tải ảnh|\d+%/i.test(text(waiting)),'Entry has neutral copy without visible frame guides or percentages');
-  assert.equal(find(waiting,'progress').props.max,150);
-  assert.ok(!JSON.stringify(waiting).includes('WEBSITE'),'Home content waits for its playable buffer');
+  const waiting=Skeleton({nav:true,home:true});
+  assert.equal(waiting.props['aria-busy'],'true');
+  assert.equal(text(Gate({children:'WEBSITE'})),'','Home stays a full-page skeleton until its showcase is playable');
   assert.equal(GateImage.created.length,3,'Preload remains bounded to three simultaneous requests');
   const sequence=prepareShowcaseFrames();
   let updates=0;
@@ -61,9 +59,9 @@ try {
   now+=15;const decoding=boundary.finish();
   assert.equal(sequence.getSnapshot().ready,false,'Undecoded network responses cannot count towards the initial buffer');
   boundary.resolveDecode();await decoding;
-  assert.equal(Gate({children:'WEBSITE'}),'WEBSITE','A fast connection opens with 30 decoded frames while the rest loads in the background');
+  assert.equal(sequence.getSnapshot().ready,true,'A fast connection reveals the showcase with 30 decoded frames while the rest loads in the background');
+  assert.equal(text(Gate({children:'WEBSITE'})),'WEBSITE');
   assert.equal(sequence.getSnapshot().loadedCount,30);
-  assert.equal(Gate({pending:true,children:'WEBSITE'}).type,'main','A ready buffer never bypasses pending system checks');
   now+=10000;
   for(let i=30;i<GateImage.created.length;i++)await GateImage.created[i].finish();
   assert.equal(sequence.getSnapshot().ready,true,'Readiness is retained through later throughput changes');
@@ -85,24 +83,25 @@ try {
 
   GateImage.created=[];now=0;
   const failure=await import(`${moduleUrl}#failed-visit`);
-  failure.Gate({children:'WEBSITE'});
+  failure.Skeleton({home:true});
   for(let i=1;i<GateImage.created.length;i++){now+=50;await GateImage.created[i].finish();}
   const failedSequence=failure.prepareShowcaseFrames();
   assert.equal(failedSequence.getSnapshot().loadedCount,59);
   assert.equal(failedSequence.getSnapshot().bufferedCount,0);
   assert.equal(failedSequence.getSnapshot().ready,false,'Out-of-order frames cannot substitute for a contiguous initial buffer');
   GateImage.created[0].onerror();GateImage.created[0].onerror();
-  const failedGate=failure.Gate({children:'WEBSITE'});
-  assert.equal(failedGate.props['aria-busy'],false);
-  assert.ok(text(failedGate).includes('Kết nối chưa hoàn tất. Vui lòng thử lại.'));
+  assert.equal(failedSequence.getSnapshot().failed,true,'A missing first image reports failure so the showcase can offer a retry');
+  globalThis.gateRef={current:false};
+  assert.equal(text(failure.Gate({children:'WEBSITE'})),'WEBSITE','Failed frames never lock the page behind its skeleton');
   failedSequence.retry();
+  assert.equal(text(failure.Gate({children:'WEBSITE'})),'WEBSITE','Retrying keeps the open page visible');delete globalThis.gateRef;
   assert.equal(GateImage.created.length,61,'Retry keeps decoded frames and reloads the missing first image');
   await GateImage.created[60].finish();
-  assert.equal(failure.Gate({children:'WEBSITE'}),'WEBSITE');
+  assert.equal(failedSequence.getSnapshot().ready,true);
   failedSequence.dispose();
   const main=fs.readFileSync('src/main.jsx','utf8'),app=fs.readFileSync('src/App.jsx','utf8');
-  assert.ok(!main.includes('MotionEntryGate'),'Providers, system status and NFC routing mount without a global frame dependency');
-  assert.ok(app.includes("<MotionEntryGate pending waitForFrames={currentView === 'home'} />"));
+  assert.ok(!main.includes('PageSkeleton'),'Providers, system status and NFC routing mount without a global frame dependency');
+  assert.ok(app.includes("<PageSkeleton nav home={currentView === 'home'} />"));
   console.log('PASS motion entry: 150 even samples, original duration, throughput-based decoded buffer, background completion, contiguous readiness, system/NFC priority, shared cache and retry.');
 } finally {
   for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}

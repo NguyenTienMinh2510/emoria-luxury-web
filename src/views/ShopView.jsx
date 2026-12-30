@@ -273,7 +273,12 @@ export default function ShopView({
             </div>
 
             {/* Product Grid */}
-            {catalogLoading ? <p role="status">Đang tải sản phẩm…</p> : catalogError ? <p role="alert">{catalogError}</p> : filteredProducts.length === 0 ? (
+            {catalogLoading ? (
+              <div role="status" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <span className="sr-only">Đang tải sản phẩm…</span>
+                {['[--at:0s]', '[--at:.15s]', '[--at:.3s]', '[--at:.45s]'].map(at => <div key={at} className={`skeleton-block ${at} h-[440px] rounded-2xl`} />)}
+              </div>
+            ) : catalogError ? <p role="alert">{catalogError}</p> : filteredProducts.length === 0 ? (
               <div className="py-20 text-center rounded-3xl bg-white/[0.02] border border-white/10">
                 <Package className="w-12 h-12 text-slate-500 mx-auto mb-3 stroke-1" />
                 <h3 className="font-serif text-lg font-semibold text-white mb-1">Không tìm thấy sản phẩm phù hợp</h3>

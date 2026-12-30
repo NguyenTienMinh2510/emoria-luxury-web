@@ -673,16 +673,13 @@ export default function MemoryMatchStudio({
   // Render Loading
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 pt-28 text-center" role="status">
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], rotate: [0, 5, -5, 0] }}
-          transition={{ repeat: Infinity, duration: 1.8 }}
-          className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center mb-4 text-rose-400"
-        >
-          <Heart className="w-8 h-8 fill-rose-500/30" />
-        </motion.div>
-        <p className="text-slate-300 font-medium">Đang tải không gian Mismatch...</p>
+      <div className="mx-auto min-h-[70vh] w-full max-w-7xl space-y-5 px-4 pt-28 pb-16" role="status">
         <span className="sr-only">Đang tải dữ liệu lượt chơi</span>
+        <div className="skeleton-block h-20 rounded-3xl" />
+        <div className="flex flex-col gap-5 lg:h-[65vh] lg:flex-row">
+          <div className="skeleton-block [--at:.15s] h-[50vh] rounded-3xl lg:h-full lg:flex-[2]" />
+          <div className="skeleton-block [--at:.35s] h-64 rounded-3xl lg:h-full lg:flex-1" />
+        </div>
       </div>
     );
   }
